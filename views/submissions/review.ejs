@@ -1,0 +1,52 @@
+<%- include('../partials/page-header', {
+  heading: 'Review submission',
+  subtitle: submission.learner.name + ' · ' + assignment.title,
+  backHref: '/assignments/' + assignment._id,
+  backLabel: 'Back to assignment'
+}) %>
+
+<%- include('../partials/form-errors') %>
+
+<section class="card">
+  <p>
+    <strong><%= submission.learner.name %></strong> <span class="muted small">(<%= submission.learner.email %>)</span><br>
+    <span class="muted">Handed in <%= formatDateTime(submission.submittedAt) %></span>
+    <% if (submission.late) { %><span class="badge badge-draft">late</span><% } %>
+  </p>
+  <h2>Files</h2>
+  <% if (submission.files.length) { %>
+    <%- include('../partials/file-list', { files: submission.files, base: '/files/submissions/' + submission._id }) %>
+  <% } else { %>
+    <p class="muted">No files attached.</p>
+  <% } %>
+  <% if (submission.comment) { %>
+    <h2>Comment from the learner</h2>
+    <p class="prose-text"><%= submission.comment %></p>
+  <% } %>
+</section>
+
+<form method="post" action="/submissions/<%= submission._id %>/grade" class="card form">
+  <%- include('../partials/csrf') %>
+  <h2>Grade</h2>
+  <div class="field <%= errors.map.grade ? 'has-error' : '' %>">
+    <label for="grade">Points (out of <%= assignment.maxPoints %>)</label>
+    <input id="grade" name="grade" type="text" inputmode="decimal" value="<%= values.grade %>" required maxlength="6" autocomplete="off">
+    <%- include('../partials/field-error', { field: 'grade' }) %>
+  </div>
+  <div class="field <%= errors.map.feedback ? 'has-error' : '' %>">
+    <label for="feedback">Feedback (optional)</label>
+    <textarea id="feedback" name="feedback" rows="5" maxlength="2000"><%= values.feedback %></textarea>
+    <%- include('../partials/field-error', { field: 'feedback' }) %>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"><%= submission.gradedAt ? 'Update grade' : 'Save grade' %></button>
+  </div>
+</form>
+
+<% if (submission.gradedAt) { %>
+  <form method="post" action="/submissions/<%= submission._id %>/reopen" class="inline-form"
+        data-confirm="Return this work to the learner? The grade is cleared and they can submit again.">
+    <%- include('../partials/csrf') %>
+    <button type="submit" class="btn btn-outline-danger">Return to learner for resubmission</button>
+  </form>
+<% } %>

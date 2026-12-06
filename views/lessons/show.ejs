@@ -1,0 +1,78 @@
+<%- include('../partials/page-header', {
+  heading: lesson.title,
+  subtitle: course.title + ' · Lesson ' + position + ' of ' + lessonCount,
+  backHref: '/courses/' + course._id,
+  backLabel: 'Back to course',
+  actions: manage ? [{ href: '/lessons/' + lesson._id + '/edit', label: 'Edit lesson', variant: 'btn-secondary' }] : []
+}) %>
+
+<article class="card lesson">
+  <% if (manage) { %><p><%- include('../partials/status-badge', { status: lesson.status }) %></p><% } %>
+  <p class="lead"><%= lesson.description %></p>
+  <div class="prose">
+    <% lesson.content.split(/\n{2,}/).forEach(function (paragraph) { %>
+      <% if (/^Part \d{2}: /.test(paragraph.trim())) { %>
+        <h2><%= paragraph.trim() %></h2>
+      <% } else if (paragraph.trim()) { %>
+        <p><%= paragraph.trim() %></p>
+      <% } %>
+    <% }); %>
+  </div>
+  <% if (lesson.resourceUrl) { %>
+    <p class="resource">
+      Further reading:
+      <a href="<%= lesson.resourceUrl %>" target="_blank" rel="noopener noreferrer"><%= lesson.resourceUrl %></a>
+    </p>
+  <% } %>
+</article>
+
+<% if (!manage) { %>
+  <section class="card completion">
+    <% if (completed) { %>
+      <p><strong>&#10003; You completed this lesson</strong> on <%= formatDate(completedAt) %>.</p>
+      <form method="post" action="/progress/lessons/<%= lesson._id %>/incomplete">
+        <%- include('../partials/csrf') %>
+        <button type="submit" class="btn btn-secondary">Mark as not complete</button>
+      </form>
+    <% } else { %>
+      <% var incompleteQuizzes = quizzes.filter(function (quiz) { return !submittedQuizIds.has(String(quiz._id)); }); %>
+      <% if (incompleteQuizzes.length) { %>
+        <p class="alert alert-warning">Submit each quiz for this lesson before marking it complete. You have <%= incompleteQuizzes.length %> quiz<%= incompleteQuizzes.length === 1 ? '' : 'zes' %> left.</p>
+        <button type="button" class="btn btn-primary" disabled>Mark lesson as complete</button>
+      <% } else { %>
+        <p>Finished reading and submitted the lesson quizzes? Record your progress.</p>
+        <form method="post" action="/progress/lessons/<%= lesson._id %>/complete">
+          <%- include('../partials/csrf') %>
+          <button type="submit" class="btn btn-primary">Mark lesson as complete</button>
+        </form>
+      <% } %>
+    <% } %>
+  </section>
+<% } %>
+
+<% if (quizzes.length) { %>
+  <section>
+    <div class="section-head"><h2>Quizzes for this lesson</h2></div>
+    <ul class="item-list">
+      <% quizzes.forEach(function (quiz) { %>
+        <li class="item">
+          <div class="item-main">
+            <div>
+              <a class="item-title" href="/quizzes/<%= quiz._id %>"><%= quiz.title %></a>
+              <p class="muted"><%= plural(quiz.questions.length, 'question') %></p>
+              <% if (submittedQuizIds.has(String(quiz._id))) { %><span class="badge badge-published">submitted</span><% } else { %><span class="badge badge-active">not submitted</span><% } %>
+            </div>
+          </div>
+          <div class="item-side">
+            <% if (manage) { %><%- include('../partials/status-badge', { status: quiz.status }) %><% } %>
+          </div>
+        </li>
+      <% }); %>
+    </ul>
+  </section>
+<% } %>
+
+<nav class="pager" aria-label="Lesson navigation">
+  <% if (previous) { %><a class="btn btn-secondary" href="/lessons/<%= previous._id %>">&larr; <%= previous.title %></a><% } else { %><span></span><% } %>
+  <% if (next) { %><a class="btn btn-secondary" href="/lessons/<%= next._id %>"><%= next.title %> &rarr;</a><% } else { %><span></span><% } %>
+</nav>

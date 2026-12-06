@@ -1,0 +1,70 @@
+<%- include('../partials/page-header', {
+  heading: isEdit ? 'Edit lesson' : 'New lesson',
+  subtitle: 'Course: ' + course.title,
+  backHref: isEdit ? '/lessons/' + lesson._id : '/courses/' + course._id,
+  backLabel: isEdit ? 'Back to lesson' : 'Back to course'
+}) %>
+
+<%- include('../partials/form-errors') %>
+
+<form method="post" action="<%= isEdit ? '/lessons/' + lesson._id : '/courses/' + course._id + '/lessons' %>" class="card form">
+  <%- include('../partials/csrf') %>
+
+  <div class="field <%= errors.map.title ? 'has-error' : '' %>">
+    <label for="title">Title</label>
+    <input id="title" name="title" type="text" value="<%= values.title %>" required minlength="3" maxlength="150">
+    <%- include('../partials/field-error', { field: 'title' }) %>
+  </div>
+
+  <div class="field <%= errors.map.description ? 'has-error' : '' %>">
+    <label for="description">Short description</label>
+    <textarea id="description" name="description" rows="2" required maxlength="500"><%= values.description %></textarea>
+    <%- include('../partials/field-error', { field: 'description' }) %>
+  </div>
+
+  <div class="field <%= errors.map.content ? 'has-error' : '' %>">
+    <label for="content">Lesson content</label>
+    <textarea id="content" name="content" rows="14" required maxlength="<%= maxContentLength %>" aria-describedby="content-hint"><%= values.content %></textarea>
+    <p class="hint" id="content-hint">Plain text. Leave a blank line between paragraphs. Up to <%= maxContentLength.toLocaleString() %> characters.</p>
+    <%- include('../partials/field-error', { field: 'content' }) %>
+  </div>
+
+  <div class="field <%= errors.map.resourceUrl ? 'has-error' : '' %>">
+    <label for="resourceUrl">Resource link (optional)</label>
+    <input id="resourceUrl" name="resourceUrl" type="url" value="<%= values.resourceUrl %>" maxlength="500" placeholder="https://example.org/reading">
+    <%- include('../partials/field-error', { field: 'resourceUrl' }) %>
+  </div>
+
+  <div class="field-row">
+    <div class="field <%= errors.map.status ? 'has-error' : '' %>">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <% statuses.forEach(function (option) { %>
+          <option value="<%= option %>" <%= values.status === option ? 'selected' : '' %>><%= option %></option>
+        <% }); %>
+      </select>
+      <%- include('../partials/field-error', { field: 'status' }) %>
+    </div>
+    <div class="field <%= errors.map.order ? 'has-error' : '' %>">
+      <label for="order">Order in course</label>
+      <input id="order" name="order" type="number" min="0" max="9999" step="1" value="<%= values.order %>">
+      <%- include('../partials/field-error', { field: 'order' }) %>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"><%= isEdit ? 'Save changes' : 'Create lesson' %></button>
+    <a class="btn btn-ghost" href="<%= isEdit ? '/lessons/' + lesson._id : '/courses/' + course._id %>">Cancel</a>
+  </div>
+</form>
+
+<% if (isEdit) { %>
+  <section class="danger-zone card">
+    <h2>Delete lesson</h2>
+    <p class="muted">Learner progress for this lesson is removed. Quizzes attached to it stay in the course.</p>
+    <form method="post" action="/lessons/<%= lesson._id %>/delete" data-confirm="Delete this lesson? This cannot be undone.">
+      <%- include('../partials/csrf') %>
+      <button type="submit" class="btn btn-danger">Delete lesson</button>
+    </form>
+  </section>
+<% } %>

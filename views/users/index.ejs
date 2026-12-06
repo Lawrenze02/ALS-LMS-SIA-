@@ -1,0 +1,64 @@
+<%- include('../partials/page-header', {
+  heading: 'Users',
+  subtitle: 'Create accounts, change roles, assign learners to teachers and deactivate access.',
+  actions: [{ href: '/users/new', label: 'New user' }]
+}) %>
+
+<form method="get" action="/users" class="filter-bar card" role="search">
+  <div class="field">
+    <label for="q">Search</label>
+    <input id="q" name="q" type="search" value="<%= filters.q %>" placeholder="Name or email" maxlength="100">
+  </div>
+  <div class="field">
+    <label for="role">Role</label>
+    <select id="role" name="role">
+      <option value="">All roles</option>
+      <% ROLES.forEach(function (role) { %>
+        <option value="<%= role %>" <%= filters.role === role ? 'selected' : '' %>><%= role %></option>
+      <% }); %>
+    </select>
+  </div>
+  <div class="field field-actions">
+    <button type="submit" class="btn btn-secondary">Filter</button>
+    <a class="btn btn-ghost" href="/users">Reset</a>
+  </div>
+</form>
+
+<% if (users.length === 0) { %>
+  <p class="empty">No users match your filters.</p>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Role</th><th>Grade</th><th>Activation</th><th>Assigned teacher</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        <% users.forEach(function (user) { %>
+          <tr>
+            <td><%= user.name %><% if (sameId(user._id, currentUser._id)) { %> <span class="muted">(you)</span><% } %></td>
+            <td><%= user.email %></td>
+            <td><span class="badge badge-role-<%= user.role %>"><%= user.role %></span></td>
+            <td><%= user.role === 'learner' && user.gradeLevel ? 'Grade ' + user.gradeLevel : '—' %></td>
+            <td>
+              <% if (user.role !== 'learner') { %>—<% } else { %>
+                <%- include('../partials/activation-code', { user, compact: true }) %>
+              <% } %>
+            </td>
+            <td><%= user.assignedTeacher ? user.assignedTeacher.name : '—' %></td>
+            <td><%- include('../partials/status-badge', { status: user.active ? 'active' : 'inactive' }) %></td>
+            <td class="row-actions">
+              <a href="/users/<%= user._id %>/edit">Edit</a>
+              <% if (!sameId(user._id, currentUser._id)) { %>
+                <form method="post" action="/users/<%= user._id %>/toggle-active" class="inline-form"
+                      data-confirm="<%= user.active ? 'Deactivate ' + user.name + '? They will be signed out and unable to sign in.' : 'Activate ' + user.name + '?' %>">
+                  <%- include('../partials/csrf') %>
+                  <button type="submit" class="link-button <%= user.active ? 'danger' : '' %>"><%= user.active ? 'Deactivate' : 'Activate' %></button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+<% } %>

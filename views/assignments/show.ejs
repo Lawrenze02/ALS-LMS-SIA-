@@ -1,0 +1,101 @@
+<% var overdue = assignment.dueDate && new Date() > new Date(assignment.dueDate); %>
+<%- include('../partials/page-header', {
+  heading: assignment.title,
+  subtitle: course.title,
+  backHref: '/courses/' + course._id + '#assignments',
+  backLabel: 'Back to course',
+  actions: manage ? [{ href: '/assignments/' + assignment._id + '/edit', label: 'Edit', variant: 'btn-secondary' }] : []
+}) %>
+
+<section class="card">
+  <p class="meta">
+    <% if (manage) { %><%- include('../partials/status-badge', { status: assignment.status }) %> &middot; <% } %>
+    <strong>Due:</strong> <%= assignment.dueDate ? formatDateTime(assignment.dueDate) : 'No due date' %>
+    <% if (!manage && overdue && !(submission && submission.gradedAt)) { %><span class="badge badge-draft">overdue</span><% } %>
+    &middot; <strong>Points:</strong> <%= assignment.maxPoints %>
+  </p>
+  <h2>Instructions</h2>
+  <p class="prose-text"><%= assignment.instructions %></p>
+  <% if (assignment.files.length) { %>
+    <h3>Files from your teacher</h3>
+    <%- include('../partials/file-list', { files: assignment.files, base: '/files/assignments/' + assignment._id }) %>
+  <% } %>
+</section>
+
+<% if (!manage) { %>
+  <section class="card" id="your-work">
+    <h2>Your work</h2>
+
+    <% if (submission) { %>
+      <p>
+        <span class="badge <%= submission.gradedAt ? 'badge-published' : 'badge-active' %>"><%= submission.gradedAt ? 'graded' : 'submitted' %></span>
+        <% if (submission.late) { %><span class="badge badge-draft">late</span><% } %>
+        <span class="muted">Handed in <%= formatDateTime(submission.submittedAt) %></span>
+      </p>
+      <%- include('../partials/file-list', { files: submission.files, base: '/files/submissions/' + submission._id }) %>
+      <% if (submission.comment) { %><p class="prose-text"><strong>Your comment:</strong> <%= submission.comment %></p><% } %>
+    <% } else { %>
+      <p class="muted">You have not handed in anything yet.</p>
+    <% } %>
+
+    <% if (submission && submission.gradedAt) { %>
+      <div class="card note grade-box">
+        <p class="grade-value"><span class="score"><%= submission.grade %></span> / <%= assignment.maxPoints %></p>
+        <% if (submission.feedback) { %><p class="prose-text"><strong>Feedback:</strong> <%= submission.feedback %></p><% } %>
+        <p class="hint">Graded <%= formatDateTime(submission.gradedAt) %>. Ask your teacher if you need to resubmit.</p>
+      </div>
+    <% } else { %>
+      <form method="post" enctype="multipart/form-data" action="/assignments/<%= assignment._id %>/submit?_csrf=<%= csrfToken %>" class="form">
+        <%- include('../partials/file-input', { label: submission ? 'Replace your files (optional)' : 'Your files', hint: submission ? 'New files replace the ones above; leave empty to keep them.' : 'Attach your work.' }) %>
+        <div class="field">
+          <label for="comment">Comment to your teacher (optional)</label>
+          <textarea id="comment" name="comment" rows="3" maxlength="1000"><%= submission ? submission.comment : '' %></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary"><%= submission ? 'Resubmit' : 'Hand in' %></button>
+        </div>
+      </form>
+    <% } %>
+  </section>
+<% } else { %>
+  <section>
+    <div class="section-head"><h2>Submissions</h2></div>
+    <% if (rows.length === 0) { %>
+      <p class="empty">No learners you can view are enrolled in this course yet.</p>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Learner</th><th>Status</th><th>Handed in</th><th>Grade</th><th></th></tr></thead>
+          <tbody>
+            <% rows.forEach(function (row) { var sub = row.submission; %>
+              <tr>
+                <td><%= row.learner.name %><br><span class="muted small"><%= row.learner.email %></span></td>
+                <td>
+                  <% if (!sub) { %><span class="badge badge-archived">not submitted</span>
+                  <% } else if (sub.gradedAt) { %><span class="badge badge-published">graded</span>
+                  <% } else { %><span class="badge badge-active">needs grading</span><% } %>
+                  <% if (sub && sub.late) { %><span class="badge badge-draft">late</span><% } %>
+                </td>
+                <td><%= sub ? formatDateTime(sub.submittedAt) : '—' %></td>
+                <td><%= sub && sub.gradedAt ? sub.grade + ' / ' + assignment.maxPoints : '—' %></td>
+                <td><% if (sub) { %><a href="/submissions/<%= sub._id %>"><%= sub.gradedAt ? 'Review' : 'Grade' %></a><% } %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+    <% if (hiddenCount > 0) { %>
+      <p class="muted"><%= plural(hiddenCount, 'other learner') %> enrolled but not assigned to you, so their work is not shown.</p>
+    <% } %>
+  </section>
+
+  <section class="card danger-zone">
+    <h2>Delete assignment</h2>
+    <p class="muted">Permanently removes this assignment, every submission and all uploaded files.</p>
+    <form method="post" action="/assignments/<%= assignment._id %>/delete" data-confirm="Delete this assignment and all submissions? This cannot be undone.">
+      <%- include('../partials/csrf') %>
+      <button type="submit" class="btn btn-danger">Delete assignment</button>
+    </form>
+  </section>
+<% } %>

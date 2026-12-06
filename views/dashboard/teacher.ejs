@@ -1,0 +1,92 @@
+<%- include('../partials/page-header', {
+  heading: 'Teacher dashboard',
+  subtitle: 'Manage your courses and follow your learners.'
+}) %>
+
+<nav class="quick-actions" aria-label="Quick actions">
+  <a class="quick-action" href="/courses/new"><span class="qa-icon"><%- include('../partials/icon', { name: 'plus' }) %></span><span><strong>New course</strong><small>Start a draft</small></span></a>
+  <a class="quick-action" href="#grading"><span class="qa-icon"><%- include('../partials/icon', { name: 'check' }) %></span><span><strong>Grade work</strong><small>Submissions waiting</small></span><% if (toGrade.length) { %><span class="badge-count"><%= toGrade.length %></span><% } %></a>
+  <a class="quick-action" href="/progress/learners"><span class="qa-icon"><%- include('../partials/icon', { name: 'users' }) %></span><span><strong>My learners</strong><small>Progress and results</small></span></a>
+  <a class="quick-action" href="/attempts"><span class="qa-icon"><%- include('../partials/icon', { name: 'results' }) %></span><span><strong>Quiz results</strong><small>Scores from your learners</small></span></a>
+</nav>
+
+<section class="grid grid-4 stats">
+  <div class="card stat"><span class="stat-value"><%= courses.length %></span><span class="stat-label">Courses</span></div>
+  <div class="card stat"><span class="stat-value"><%= lessonCount %></span><span class="stat-label">Lessons</span></div>
+  <div class="card stat"><span class="stat-value"><%= quizCount %></span><span class="stat-label">Quizzes</span></div>
+  <div class="card stat"><span class="stat-value"><%= learners.length %></span><span class="stat-label">Assigned learners</span></div>
+</section>
+
+<% if (toGrade.length) { %>
+  <section id="grading">
+    <div class="section-head"><h2>Waiting for grading</h2></div>
+    <ul class="item-list">
+      <% toGrade.forEach(function (item) { %>
+        <li class="item">
+          <div class="item-main">
+            <div>
+              <p class="item-title"><%= item.learner ? item.learner.name : 'Learner' %> &middot; <%= item.assignment ? item.assignment.title : 'Assignment' %></p>
+              <p class="meta">Handed in <%= formatDateTime(item.submittedAt) %><%= item.late ? ' (late)' : '' %></p>
+            </div>
+          </div>
+          <div class="item-side"><a class="btn btn-small btn-secondary" href="/submissions/<%= item._id %>">Grade</a></div>
+        </li>
+      <% }); %>
+    </ul>
+  </section>
+<% } %>
+
+<section>
+  <div class="section-head">
+    <h2>Your courses</h2>
+    <a href="/courses">Manage courses</a>
+  </div>
+  <% if (courses.length === 0) { %>
+    <p class="empty">You have no courses yet. <a href="/courses/new">Create your first course</a>.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Course</th><th>Status</th><th>Last updated</th><th></th></tr></thead>
+        <tbody>
+          <% courses.forEach(function (course) { %>
+            <tr>
+              <td><a href="/courses/<%= course._id %>"><%= course.title %></a></td>
+              <td><%- include('../partials/status-badge', { status: course.status }) %></td>
+              <td><%= formatDate(course.updatedAt) %></td>
+              <td><div class="row-actions"><a href="/courses/<%= course._id %>">Open</a><a href="/courses/<%= course._id %>/edit">Edit</a><a href="/courses/<%= course._id %>/learners">Learners</a></div></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<section>
+  <div class="section-head">
+    <h2>Latest results from your learners</h2>
+    <a href="/attempts">All results</a>
+  </div>
+  <% if (learners.length === 0) { %>
+    <p class="empty">No learners are assigned to you yet. An administrator can assign learners to your account.</p>
+  <% } else if (recentAttempts.length === 0) { %>
+    <p class="empty">Your learners have not submitted any quizzes yet.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Learner</th><th>Quiz</th><th>Score</th><th>Submitted</th><th></th></tr></thead>
+        <tbody>
+          <% recentAttempts.forEach(function (attempt) { %>
+            <tr>
+              <td><%= attempt.learner ? attempt.learner.name : 'Unknown' %></td>
+              <td><%= attempt.quiz ? attempt.quiz.title : 'Deleted quiz' %></td>
+              <td><span class="score score-<%= scoreClass(attempt.percent) %>"><%= attempt.score %>/<%= attempt.total %> (<%= attempt.percent %>%)</span></td>
+              <td><%= formatDateTime(attempt.submittedAt) %></td>
+              <td><a href="/attempts/<%= attempt._id %>">View</a></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>

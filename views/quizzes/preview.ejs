@@ -1,0 +1,33 @@
+<%- include('../partials/page-header', {
+  heading: quiz.title,
+  subtitle: course.title + (lesson ? ' · Lesson: ' + lesson.title : ''),
+  backHref: '/courses/' + course._id,
+  backLabel: 'Back to course',
+  actions: [{ href: '/quizzes/' + quiz._id + '/edit', label: 'Edit quiz', variant: 'btn-secondary' }]
+}) %>
+
+<section class="grid grid-3 stats">
+  <div class="card stat"><span class="stat-value"><%= quiz.questions.length %></span><span class="stat-label">Questions</span></div>
+  <div class="card stat"><span class="stat-value"><%= stats.attempts %></span><span class="stat-label">Attempts</span></div>
+  <div class="card stat"><span class="stat-value"><%= stats.avg === null ? '—' : stats.avg + '%' %></span><span class="stat-label">Average score</span></div>
+</section>
+
+<p><%- include('../partials/status-badge', { status: quiz.status }) %>
+  <% if (quiz.kind === 'pretest') { %><span class="badge badge-active">pre-test</span><% } else if (quiz.kind === 'posttest') { %><span class="badge badge-published">post-test</span><% } %>
+  <span class="muted">Pass mark: <%= quiz.passingScore ? quiz.passingScore + '%' : 'none' %> &middot; Attempts: <%= quiz.maxAttempts ? quiz.maxAttempts + ' per learner' : 'unlimited' %></span><br>
+  <span class="muted">Staff preview: correct answers are marked. Learners do not see them until they submit.</span></p>
+
+<ol class="preview-list">
+  <% quiz.questions.forEach(function (question) { %>
+    <li class="card">
+      <p class="preview-prompt"><%= question.prompt %></p>
+      <ul class="preview-choices">
+        <% question.choices.forEach(function (choice, ci) { %>
+          <li class="<%= ci === question.correctIndex ? 'is-correct' : '' %>">
+            <%= choice %><% if (ci === question.correctIndex) { %> <span class="badge badge-published">correct</span><% } %>
+          </li>
+        <% }); %>
+      </ul>
+    </li>
+  <% }); %>
+</ol>

@@ -1,0 +1,46 @@
+<%- include('../partials/page-header', {
+  heading: 'Add material',
+  subtitle: 'Course: ' + course.title,
+  backHref: '/courses/' + course._id + '#materials',
+  backLabel: 'Back to course'
+}) %>
+
+<%- include('../partials/form-errors') %>
+
+<%# File forms are multipart, so the CSRF token travels in the URL instead of a hidden field. %>
+<form method="post" enctype="multipart/form-data" action="/courses/<%= course._id %>/materials?_csrf=<%= csrfToken %>" class="card form">
+  <div class="field <%= errors.map.title ? 'has-error' : '' %>">
+    <label for="title">Title</label>
+    <input id="title" name="title" type="text" value="<%= values.title %>" required minlength="3" maxlength="150" placeholder="Week 1 slides">
+    <%- include('../partials/field-error', { field: 'title' }) %>
+  </div>
+
+  <div class="field <%= errors.map.description ? 'has-error' : '' %>">
+    <label for="description">Description (optional)</label>
+    <textarea id="description" name="description" rows="3" maxlength="1000"><%= values.description %></textarea>
+    <%- include('../partials/field-error', { field: 'description' }) %>
+  </div>
+
+  <%- include('../partials/file-input', { label: 'Files', hint: 'Choose the files to share. Add files or a link (or both).' }) %>
+
+  <div class="field <%= errors.map.resourceUrl ? 'has-error' : '' %>">
+    <label for="resourceUrl">Link (optional)</label>
+    <input id="resourceUrl" name="resourceUrl" type="url" value="<%= values.resourceUrl %>" maxlength="500" placeholder="https://example.org/reading">
+    <%- include('../partials/field-error', { field: 'resourceUrl' }) %>
+  </div>
+
+  <div class="field <%= errors.map.status ? 'has-error' : '' %>">
+    <label for="status">Visibility</label>
+    <select id="status" name="status">
+      <option value="published" <%= values.status === 'published' ? 'selected' : '' %>>Published: enrolled learners can open it</option>
+      <option value="draft" <%= values.status === 'draft' ? 'selected' : '' %>>Draft: only staff can see it</option>
+    </select>
+    <%- include('../partials/field-error', { field: 'status' }) %>
+  </div>
+  <% if (errors.any) { %><p class="hint">Files are not kept when a form has an error. Please choose them again.</p><% } %>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Add material</button>
+    <a class="btn btn-ghost" href="/courses/<%= course._id %>#materials">Cancel</a>
+  </div>
+</form>

@@ -1,0 +1,51 @@
+<section class="auth-card card">
+  <h1>Create an account</h1>
+  <p class="muted">Self-registration creates a learner account. Teacher and administrator accounts are created by an administrator.</p>
+  <%- include('../partials/form-errors') %>
+  <form method="post" action="/register" class="form" autocomplete="on">
+    <%- include('../partials/csrf') %>
+    <div class="field <%= errors.map.name ? 'has-error' : '' %>">
+      <label for="name">Full name</label>
+      <input id="name" name="name" type="text" value="<%= values.name %>" required minlength="2" maxlength="100" autocomplete="name" autofocus>
+      <%- include('../partials/field-error', { field: 'name' }) %>
+    </div>
+    <div class="field <%= errors.map.email ? 'has-error' : '' %>">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" value="<%= values.email %>" required maxlength="254" autocomplete="email">
+      <%- include('../partials/field-error', { field: 'email' }) %>
+    </div>
+    <div class="field <%= errors.map.gradeLevel ? 'has-error' : '' %>">
+      <label for="gradeLevel">Year level</label>
+      <select id="gradeLevel" name="gradeLevel" required data-register-grade>
+        <option value="">Choose your grade</option>
+        <% gradeLevels.forEach(function (grade) { %>
+          <option value="<%= grade %>" <%= values.gradeLevel === String(grade) ? 'selected' : '' %>>Grade <%= grade %></option>
+        <% }); %>
+      </select>
+      <%- include('../partials/field-error', { field: 'gradeLevel' }) %>
+    </div>
+    <div class="field <%= errors.map.seniorHighStrand ? 'has-error' : '' %>" data-register-strand-field>
+      <label for="seniorHighStrand">Senior high strand</label>
+      <select id="seniorHighStrand" name="seniorHighStrand" data-register-strand>
+        <option value="">Choose your strand</option>
+        <% shsStrandValues.forEach(function (strand) { %>
+          <option value="<%= strand %>" <%= values.seniorHighStrand === strand ? 'selected' : '' %>><%= shsStrands[strand] %></option>
+        <% }); %>
+      </select>
+      <%- include('../partials/field-error', { field: 'seniorHighStrand' }) %>
+    </div>
+    <div class="field <%= errors.map.password ? 'has-error' : '' %>">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="password-hint">
+      <p class="hint" id="password-hint">8&ndash;72 characters, with at least one letter and one number.</p>
+      <%- include('../partials/field-error', { field: 'password' }) %>
+    </div>
+    <div class="field <%= errors.map.confirmPassword ? 'has-error' : '' %>">
+      <label for="confirmPassword">Confirm password</label>
+      <input id="confirmPassword" name="confirmPassword" type="password" required autocomplete="new-password">
+      <%- include('../partials/field-error', { field: 'confirmPassword' }) %>
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">Create account</button>
+  </form>
+  <p class="muted center">Already registered? <a href="/login">Sign in</a></p>
+</section>

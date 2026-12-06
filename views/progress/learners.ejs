@@ -1,0 +1,45 @@
+<%- include('../partials/page-header', {
+  heading: currentUser.role === 'teacher' ? 'My learners' : 'Learners',
+  subtitle: currentUser.role === 'teacher'
+    ? 'Learners assigned to you. You can see their progress and quiz results.'
+    : 'All learner accounts with their progress and quiz averages.'
+}) %>
+
+<% if (learners.length === 0) { %>
+  <p class="empty">
+    <%= currentUser.role === 'teacher' ? 'No learners are assigned to you yet. An administrator can assign learners from the Users page.' : 'There are no learner accounts yet.' %>
+  </p>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Learner</th>
+          <% if (currentUser.role === 'admin') { %><th>Assigned teacher</th><% } %>
+          <th>Grade</th>
+          <th>Lesson progress</th><th>Quiz attempts</th><th>Average score</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% learners.forEach(function (learner) {
+             var s = summaries.get(String(learner._id)) || { lessonsDone: 0, totalLessons: 0, percent: 0, attempts: 0, avgScore: null }; %>
+          <tr>
+            <td>
+              <a href="/progress/learners/<%= learner._id %>"><%= learner.name %></a>
+              <% if (!learner.active) { %><span class="badge badge-inactive">inactive</span><% } %>
+              <div class="muted small"><%= learner.email %></div>
+            </td>
+            <% if (currentUser.role === 'admin') { %><td><%= learner.assignedTeacher ? learner.assignedTeacher.name : '—' %></td><% } %>
+            <td><%= learner.gradeLevel ? 'Grade ' + learner.gradeLevel : '—' %><% if (learner.seniorHighStrand) { %><div class="muted small"><%= learner.seniorHighStrand %></div><% } %></td>
+            <td class="progress-cell"><%- include('../partials/progress-bar', { percent: s.percent, label: s.lessonsDone + '/' + s.totalLessons }) %></td>
+            <td><%= s.attempts %></td>
+            <td>
+              <% if (s.avgScore === null) { %>—<% } else { %><span class="score score-<%= scoreClass(s.avgScore) %>"><%= s.avgScore %>%</span><% } %>
+            </td>
+            <td><a href="/progress/learners/<%= learner._id %>">Details</a></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+<% } %>

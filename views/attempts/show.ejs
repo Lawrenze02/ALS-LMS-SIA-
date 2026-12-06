@@ -1,0 +1,44 @@
+<%- include('../partials/page-header', {
+  heading: attempt.quiz ? attempt.quiz.title : 'Quiz result',
+  subtitle: (attempt.quiz && attempt.quiz.course ? attempt.quiz.course.title + ' · ' : '') + (isOwner ? 'Your result' : 'Learner: ' + attempt.learner.name),
+  backHref: '/attempts',
+  backLabel: 'All results'
+}) %>
+
+<section class="card result-summary">
+  <div class="result-score score-<%= scoreClass(attempt.percent) %>">
+    <span class="result-percent"><%= attempt.percent %>%</span>
+    <span class="result-detail"><%= attempt.score %> of <%= attempt.total %> correct</span>
+  </div>
+  <% if (attempt.passingScore) { %>
+    <p><span class="badge <%= attempt.passed ? 'badge-published' : 'badge-archived' %>"><%= attempt.passed ? 'Passed' : 'Not passed' %></span>
+      <span class="muted">Pass mark: <%= attempt.passingScore %>%</span></p>
+  <% } %>
+  <p class="muted">Submitted <%= formatDateTime(attempt.submittedAt) %></p>
+  <% if (isOwner && attempt.quiz) { %>
+    <a class="btn btn-primary" href="/quizzes/<%= attempt.quiz._id %>">Try again</a>
+  <% } %>
+</section>
+
+<h2>Answer review</h2>
+<ol class="preview-list">
+  <% attempt.answers.forEach(function (answer) { %>
+    <li class="card review-item <%= answer.isCorrect ? 'is-right' : 'is-wrong' %>">
+      <p class="preview-prompt">
+        <%= answer.prompt %>
+        <span class="badge <%= answer.isCorrect ? 'badge-published' : 'badge-archived' %>"><%= answer.isCorrect ? 'correct' : 'incorrect' %></span>
+      </p>
+      <ul class="preview-choices">
+        <% answer.choices.forEach(function (choice, ci) {
+             var chosen = ci === answer.selectedIndex;
+             var right = ci === answer.correctIndex; %>
+          <li class="<%= right ? 'is-correct' : '' %> <%= chosen && !right ? 'is-chosen-wrong' : '' %>">
+            <%= choice %>
+            <% if (chosen) { %><span class="muted">&mdash; <%= isOwner ? 'your answer' : 'learner\'s answer' %></span><% } %>
+            <% if (right && !chosen) { %><span class="muted">&mdash; correct answer</span><% } %>
+          </li>
+        <% }); %>
+      </ul>
+    </li>
+  <% }); %>
+</ol>

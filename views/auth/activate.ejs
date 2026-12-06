@@ -1,0 +1,19 @@
+<section class="auth-card card">
+  <h1>Activate your account</h1>
+  <p class="muted">Enter the unique six-digit code given to you by the administrator.</p>
+  <%- include('../partials/form-errors') %>
+  <form method="post" action="/activate" class="form" autocomplete="off">
+    <%- include('../partials/csrf') %>
+    <div class="field <%= errors.map.code ? 'has-error' : '' %>">
+      <label for="code">Activation code</label>
+      <input id="code" name="code" type="text" value="<%= values.code %>" required minlength="6" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" autofocus>
+      <p class="hint">Enter all six digits. Each code works once for its assigned account.</p>
+      <%- include('../partials/field-error', { field: 'code' }) %>
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">Activate account</button>
+  </form>
+  <form method="post" action="/logout" class="inline-form center">
+    <%- include('../partials/csrf') %>
+    <button type="submit" class="btn btn-ghost">Sign out</button>
+  </form>
+</section>

@@ -1,0 +1,80 @@
+<%
+  // Sidebar groups per role: [section label, [[href, label, icon, active-prefix], ...]]
+  var groups = [];
+  if (currentUser) {
+    if (currentUser.role === 'learner') {
+      groups = [
+        ['Learn', [['/dashboard', 'Dashboard', 'home', '/dashboard'], ['/courses', 'Courses', 'book', '/courses'], ['/subjects', 'Subjects', 'layers', '/subjects'], ['/als-guidelines', 'ALS Guidelines', 'layers', '/als-guidelines']]],
+        ['My record', [['/progress', 'My progress', 'chart', '/progress'], ['/attempts', 'My results', 'results', '/attempts']]]
+      ];
+    } else if (currentUser.role === 'teacher') {
+      groups = [
+        ['Teach', [['/dashboard', 'Dashboard', 'home', '/dashboard'], ['/courses', 'My courses', 'book', '/courses'], ['/subjects', 'Subjects', 'layers', '/subjects'], ['/als-guidelines', 'ALS Guidelines', 'layers', '/als-guidelines']]],
+        ['My learners', [['/progress/learners', 'Learners', 'users', '/progress'], ['/attempts', 'Results', 'results', '/attempts']]]
+      ];
+    } else {
+      groups = [
+        ['Overview', [['/dashboard', 'Dashboard', 'home', '/dashboard']]],
+        ['Manage', [['/users', 'Users', 'users', '/users'], ['/clcs', 'CLCs', 'building', '/clcs'], ['/courses', 'Courses', 'book', '/courses'], ['/subjects', 'Subjects', 'layers', '/subjects'], ['/als-guidelines', 'ALS Guidelines', 'layers', '/als-guidelines']]],
+        ['Reports', [['/progress/learners', 'Learners', 'chart', '/progress'], ['/attempts', 'Results', 'results', '/attempts']]]
+      ];
+    }
+  }
+%>
+<% if (currentUser) { %>
+  <header class="mobile-bar">
+    <a class="brand" href="/dashboard"><span class="brand-mark" aria-hidden="true">L</span><%= appName %></a>
+    <button class="nav-toggle" type="button" data-nav-toggle aria-controls="site-nav" aria-expanded="false">
+      <%- include('icon', { name: 'menu' }) %> Menu
+    </button>
+  </header>
+  <div class="sidebar-backdrop" data-nav-toggle></div>
+  <aside id="site-nav" class="sidebar" aria-label="Main">
+    <a class="brand sidebar-brand" href="/dashboard"><span class="brand-mark" aria-hidden="true">L</span><%= appName %></a>
+
+    <% if (currentUser.role === 'teacher') { %>
+      <a class="btn btn-primary sidebar-cta" href="/courses/new"><%- include('icon', { name: 'plus' }) %> New course</a>
+    <% } else if (currentUser.role === 'admin') { %>
+      <a class="btn btn-primary sidebar-cta" href="/users/new"><%- include('icon', { name: 'plus' }) %> New user</a>
+    <% } else { %>
+      <a class="btn btn-primary sidebar-cta" href="/courses"><%- include('icon', { name: 'search' }) %> Find a course</a>
+    <% } %>
+
+    <nav class="sidebar-nav" aria-label="Sections">
+      <% groups.forEach(function (group) { %>
+        <p class="nav-group"><%= group[0] %></p>
+        <% group[1].forEach(function (item) { %>
+          <a href="<%= item[0] %>" class="nav-link <%= navActive(item[3]) %>" <%= navActive(item[3]) ? 'aria-current=page' : '' %>><%- include('icon', { name: item[2] }) %><span><%= item[1] %></span></a>
+        <% }); %>
+      <% }); %>
+    </nav>
+
+    <div class="sidebar-user">
+      <a class="sidebar-profile" href="/profile" title="My profile">
+        <% if (currentUser.profilePicture) { %>
+          <img class="nav-avatar" src="<%= currentUser.profilePicture %>" alt="">
+        <% } else { %>
+          <span class="nav-avatar nav-avatar-placeholder" aria-hidden="true"><%= currentUser.name.charAt(0).toUpperCase() %></span>
+        <% } %>
+        <span class="sidebar-profile-text">
+          <span class="nav-user-name"><%= currentUser.name %></span>
+          <span class="sidebar-role"><%= currentUser.role %> &middot; My profile</span>
+        </span>
+      </a>
+      <form method="post" action="/logout" class="inline-form">
+        <%- include('csrf') %>
+        <button type="submit" class="sidebar-signout"><%- include('icon', { name: 'logout' }) %> Sign out</button>
+      </form>
+    </div>
+  </aside>
+<% } else { %>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">L</span><%= appName %></a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="/login" class="<%= navActive('/login') %>">Sign in</a>
+        <a href="/register" class="btn btn-small btn-primary">Create account</a>
+      </nav>
+    </div>
+  </header>
+<% } %>

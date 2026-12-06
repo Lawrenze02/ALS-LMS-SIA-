@@ -1,0 +1,103 @@
+<% var isLearner = currentUser.role === 'learner'; %>
+<%- include('../partials/page-header', {
+  heading: title,
+  subtitle: isLearner ? 'Pick a course and work through its lessons and quizzes.' : 'Create, edit and publish learning content.',
+  actions: isLearner ? [] : [{ href: '/courses/new', label: 'New course' }]
+}) %>
+
+<% if (isLearner) { %>
+  <p class="alert alert-info" role="note">Only published courses applicable to your grade level and strand (if applicable) are shown here. Use the filters to narrow the list.</p>
+<% } %>
+
+<form method="get" action="/courses" class="filter-bar card" role="search">
+  <div class="field">
+    <label for="q">Search courses</label>
+    <input id="q" name="q" type="search" value="<%= q %>" maxlength="100" placeholder="Search by title">
+  </div>
+  <div class="field">
+    <label for="strand">Learning strand</label>
+    <select id="strand" name="strand">
+      <option value="">All strands</option>
+      <% Object.keys(LEARNING_STRANDS).forEach(function (code) { %>
+        <option value="<%= code %>" <%= strand === code ? 'selected' : '' %>><%= LEARNING_STRANDS[code] %></option>
+      <% }); %>
+    </select>
+  </div>
+  <button type="submit" class="btn btn-secondary">Search</button>
+  <% if (q || strand) { %><a class="btn btn-ghost" href="/courses">Clear</a><% } %>
+</form>
+
+<% if (courses.length === 0) { %>
+  <p class="empty">
+    <% if (q || strand) { %>No courses match your search or learning strand.
+    <% } else if (isLearner) { %>No courses have been published yet.
+    <% } else { %>There are no courses yet. <a href="/courses/new">Create one</a>.<% } %>
+  </p>
+<% } else if (isLearner) { %>
+  <div class="grid grid-3">
+    <% courses.forEach(function (course) {
+         var p = progress.get(String(course._id)) || { total: 0, done: 0, percent: 0 }; %>
+      <article class="card course-card">
+        <h2><a href="/courses/<%= course._id %>"><%= course.title %></a></h2>
+        <% if (course.subjectCode) { %>
+          <p class="meta">
+            <span><%= course.subjectCode %></span>
+            <% if (course.seniorHighStrand && course.seniorHighStrand !== 'ALL') { %><br><span><%= course.seniorHighStrand %></span><% } %>
+            <% if (course.learningStrand) { %><br><span><%= strandLabel(course.learningStrand) %></span><% } %>
+          </p>
+        <% } %>
+        <% if (enrolled.has(String(course._id))) { %>
+          <p><span class="badge badge-published">Enrolled</span></p>
+        <% } else if (enrollmentStatus.get(String(course._id)) === 'pending') { %>
+          <p><span class="badge badge-active">Approval pending</span></p>
+        <% } %>
+        <p class="muted clamp"><%= course.description %></p>
+        <p class="meta">
+          <%= plural(lessonCounts.get(String(course._id)) || 0, 'lesson') %> &middot;
+          <%= plural(quizCounts.get(String(course._id)) || 0, 'quiz') %>
+          <% if (course.owner) { %>&middot; by <%= course.owner.name %><% } %>
+        </p>
+        <% if (enrolled.has(String(course._id))) { %>
+          <%- include('../partials/progress-bar', { percent: p.percent, label: p.done + '/' + p.total + ' complete' }) %>
+          <a class="btn btn-small btn-secondary" href="/courses/<%= course._id %>">Open course</a>
+        <% } else if (enrollmentStatus.get(String(course._id)) === 'pending') { %>
+          <span class="muted">Awaiting teacher approval</span>
+        <% } else { %>
+          <a class="btn btn-small btn-secondary" href="/courses/<%= course._id %>">View &amp; enrol</a>
+        <% } %>
+      </article>
+    <% }); %>
+  </div>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Course</th>
+          <% if (currentUser.role === 'admin') { %><th>Owner</th><% } %>
+          <th>Status</th><th>Lessons</th><th>Quizzes</th><th>Updated</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% courses.forEach(function (course) { %>
+          <tr>
+            <td>
+              <a href="/courses/<%= course._id %>"><%= course.title %></a>
+              <% if (course.seniorHighStrand && course.seniorHighStrand !== 'ALL') { %><div class="muted small"><%= course.seniorHighStrand %></div><% } %>
+            </td>
+            <% if (currentUser.role === 'admin') { %><td><%= course.owner ? course.owner.name : '—' %></td><% } %>
+            <td><%- include('../partials/status-badge', { status: course.status }) %></td>
+            <td><%= lessonCounts.get(String(course._id)) || 0 %></td>
+            <td><%= quizCounts.get(String(course._id)) || 0 %></td>
+            <td><%= formatDate(course.updatedAt) %></td>
+            <td class="row-actions">
+              <a href="/courses/<%= course._id %>">Open</a>
+              <a href="/courses/<%= course._id %>/edit">Edit</a>
+              <a href="/courses/<%= course._id %>/learners">Learners</a>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+<% } %>

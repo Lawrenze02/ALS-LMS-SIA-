@@ -1,0 +1,67 @@
+<%- include('../partials/page-header', {
+  heading: 'My progress',
+  subtitle: 'Lessons you have completed and your recent quiz results.'
+}) %>
+
+<section class="card">
+  <h2>Overall</h2>
+  <% if (overall.total === 0) { %>
+    <p class="muted">No enrolled courses have published lessons yet.</p>
+  <% } else { %>
+    <%- include('../partials/progress-bar', { percent: overall.percent, label: overall.done + ' of ' + overall.total + ' lessons complete' }) %>
+  <% } %>
+</section>
+
+<% if (courses.length === 0) { %>
+  <p class="empty">You are not enrolled in any courses yet. <a href="/courses">Browse courses</a>.</p>
+<% } %>
+
+<% courses.forEach(function (course) {
+     var p = progress.get(String(course._id)) || { total: 0, done: 0, percent: 0 };
+     var courseLessons = lessonsByCourse.get(String(course._id)) || []; %>
+  <section class="card">
+    <div class="section-head">
+      <h2><a href="/courses/<%= course._id %>"><%= course.title %></a></h2>
+      <span class="muted"><%= p.done %>/<%= p.total %> lessons</span>
+    </div>
+    <%- include('../partials/progress-bar', { percent: p.percent, label: p.percent + '%' }) %>
+    <% if (courseLessons.length) { %>
+      <ul class="check-list">
+        <% courseLessons.forEach(function (lesson) {
+             var doneAt = completed.get(String(lesson._id)); %>
+          <li>
+            <span class="check-mark <%= completed.has(String(lesson._id)) ? 'is-done' : '' %>" aria-hidden="true"><%= completed.has(String(lesson._id)) ? '✓' : '' %></span>
+            <a href="/lessons/<%= lesson._id %>"><%= lesson.title %></a>
+            <% if (completed.has(String(lesson._id))) { %><span class="muted">completed <%= formatDate(doneAt) %></span><% } %>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </section>
+<% }); %>
+
+<section>
+  <div class="section-head">
+    <h2>Recent quiz results</h2>
+    <a href="/attempts">All results</a>
+  </div>
+  <% if (attempts.length === 0) { %>
+    <p class="empty">You have not taken any quizzes yet.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Quiz</th><th>Score</th><th>Submitted</th><th></th></tr></thead>
+        <tbody>
+          <% attempts.forEach(function (attempt) { %>
+            <tr>
+              <td><%= attempt.quiz ? attempt.quiz.title : 'Deleted quiz' %></td>
+              <td><span class="score score-<%= scoreClass(attempt.percent) %>"><%= attempt.score %>/<%= attempt.total %> (<%= attempt.percent %>%)</span></td>
+              <td><%= formatDateTime(attempt.submittedAt) %></td>
+              <td><a href="/attempts/<%= attempt._id %>">Review</a></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>

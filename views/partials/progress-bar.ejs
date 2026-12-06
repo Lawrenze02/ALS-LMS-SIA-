@@ -1,0 +1,7 @@
+<%# Params: percent (0-100); label (optional text shown beside the bar) %>
+<div class="progress-wrap">
+  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= percent %>" aria-label="Progress">
+    <div class="progress-fill" style="width: <%= Math.max(0, Math.min(100, Number(percent) || 0)) %>%"></div>
+  </div>
+  <span class="progress-label"><%= typeof label !== 'undefined' && label ? label : percent + '%' %></span>
+</div>

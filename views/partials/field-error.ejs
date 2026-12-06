@@ -1,0 +1,4 @@
+<%# Params: field (name of the form field) %>
+<% if (errors && errors.map && errors.map[field]) { %>
+  <p class="field-error" id="<%= field %>-error"><%= errors.map[field] %></p>
+<% } %>

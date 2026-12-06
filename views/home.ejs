@@ -1,0 +1,39 @@
+<section class="hero-band">
+  <h1>Learn at your own pace. Teach with clarity.</h1>
+  <p class="lead">
+    <%= appName %> brings courses, lessons, quizzes and progress tracking together in one place
+    for learners, facilitators and administrators.
+  </p>
+  <div class="hero-actions">
+    <a class="btn btn-primary btn-large" href="/login">Sign in</a>
+    <a class="btn btn-secondary btn-large" href="/register">Create a learner account</a>
+  </div>
+</section>
+
+<section class="grid grid-3 features">
+  <article class="card">
+    <span class="feature-icon"><%- include('partials/icon', { name: 'book' }) %></span>
+    <h2>For learners</h2>
+    <p>Work through lessons, take a pre-test and post-test, take quizzes and watch your progress grow.</p>
+  </article>
+  <article class="card">
+    <span class="feature-icon"><%- include('partials/icon', { name: 'clipboard' }) %></span>
+    <h2>For teachers</h2>
+    <p>Build courses, write lessons and quizzes, publish when ready, and see how much your learners improved.</p>
+  </article>
+  <article class="card">
+    <span class="feature-icon"><%- include('partials/icon', { name: 'users' }) %></span>
+    <h2>For administrators</h2>
+    <p>Manage accounts and roles, assign learners to teachers, and oversee all learning content.</p>
+  </article>
+</section>
+
+<% if (!isProd) { %>
+  <aside class="card note">
+    <h2>Local demo</h2>
+    <p>
+      After running <code>npm run seed</code> you can sign in with the demo accounts listed in the README
+      (for example <code>teacher@demo.learnhub.test</code>). They are for local testing only.
+    </p>
+  </aside>
+<% } %>

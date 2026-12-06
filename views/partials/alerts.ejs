@@ -1,0 +1,10 @@
+<% if (flash && flash.length) { %>
+  <div class="alerts" aria-live="polite">
+    <% flash.forEach(function (item) { %>
+      <div class="alert alert-<%= item.type %>" role="<%= item.type === 'error' ? 'alert' : 'status' %>">
+        <span><%= item.message %></span>
+        <button type="button" class="alert-close" data-dismiss aria-label="Dismiss message">&times;</button>
+      </div>
+    <% }); %>
+  </div>
+<% } %>

@@ -1,0 +1,280 @@
+<%- include('../partials/page-header', {
+  heading: course.title,
+  subtitle: manage ? 'Owner: ' + (course.owner ? course.owner.name : 'unknown') : '',
+  backHref: '/courses',
+  backLabel: 'Courses',
+  actions: manage ? [
+    { href: '/courses/' + course._id + '/learners', label: 'Learners (' + enrolledCount + ')' + (pendingEnrollmentCount ? ' · Requests (' + pendingEnrollmentCount + ')' : ''), variant: 'btn-secondary' },
+    { href: '/courses/' + course._id + '/edit', label: 'Edit course', variant: 'btn-secondary' },
+    { href: '/courses/' + course._id + '/lessons/new', label: 'Add lesson' },
+    { href: '/courses/' + course._id + '/quizzes/new', label: 'Add quiz', variant: 'btn-secondary' }
+  ] : []
+}) %>
+
+<section class="card">
+  <% if (manage) { %><p><%- include('../partials/status-badge', { status: course.status }) %></p><% } %>
+  <p class="meta">
+    <% if (course.subjectCode) { %><span><%= course.subjectCode %></span><br><% } %>
+    <span>Grade <%= course.gradeLevel %></span><br>
+    <% if (course.seniorHighStrand && course.seniorHighStrand !== 'ALL') { %><span>Strand: <%= course.seniorHighStrand %></span><br><% } %>
+    <span><%= course.subject %></span>
+    <% if (course.learningStrand) { %><br><span><%= strandLabel(course.learningStrand) %></span><% } %>
+  </p>
+  <p class="prose-text"><%= course.description %></p>
+  <% if (!manage && enrolled && progress) { %>
+    <%- include('../partials/progress-bar', { percent: progress.percent, label: progress.done + ' of ' + progress.total + ' lessons complete' }) %>
+  <% } %>
+</section>
+
+<% if (!manage) { %>
+  <section class="card enrolment">
+    <% if (!enrolled) { %>
+      <% if (enrollmentStatus === 'pending') { %>
+        <h2>Enrollment request pending</h2>
+        <p class="muted">Your teacher must approve your request before you can access lessons, materials, assignments, and quizzes.</p>
+      <% } else { %>
+        <h2>Request to enroll</h2>
+        <p class="muted">Your teacher must approve your request before you can access course activities.</p>
+        <form method="post" action="/courses/<%= course._id %>/enroll">
+          <%- include('../partials/csrf') %>
+          <button type="submit" class="btn btn-primary btn-large"><%= enrollmentStatus === 'rejected' ? 'Request enrollment again' : 'Request enrollment' %></button>
+        </form>
+      <% } %>
+    <% } else { %>
+      <div class="section-head">
+        <h2>Your course status</h2>
+        <form method="post" action="/courses/<%= course._id %>/unenroll" data-confirm="Leave this course? Your progress and quiz results are kept if you enrol again.">
+          <%- include('../partials/csrf') %>
+          <button type="submit" class="btn btn-small btn-ghost">Leave course</button>
+        </form>
+      </div>
+      <% if (completion) { %>
+        <ul class="check-list">
+          <li><span class="check-mark <%= completion.lessonsTotal > 0 && completion.lessonsDone === completion.lessonsTotal ? 'is-done' : '' %>" aria-hidden="true"><%= completion.lessonsTotal > 0 && completion.lessonsDone === completion.lessonsTotal ? '✓' : '' %></span>
+            Lessons completed: <%= completion.lessonsDone %> of <%= completion.lessonsTotal %></li>
+          <li><span class="check-mark <%= completion.quizzesPassed === completion.quizzesTotal ? 'is-done' : '' %>" aria-hidden="true"><%= completion.quizzesPassed === completion.quizzesTotal ? '✓' : '' %></span>
+            Quizzes passed: <%= completion.quizzesPassed %> of <%= completion.quizzesTotal %></li>
+        </ul>
+        <% if (gain) { %>
+          <h3>Your learning gain</h3>
+          <% if (!gain.hasPre || !gain.hasPost) { %>
+            <p class="muted">Take the <%= gain.hasPre ? 'post-test after finishing the lessons' : 'pre-test and the post-test' %> to see how much you improved.</p>
+          <% } else { %>
+            <p>
+              Pre-test: <strong><%= gain.pre === null ? 'not taken' : gain.pre + '%' %></strong> &middot;
+              Post-test: <strong><%= gain.post === null ? 'not taken' : gain.post + '%' %></strong>
+              <% if (gain.gain !== null) { %>&middot; Change: <strong><%= gain.gain > 0 ? '+' : '' %><%= gain.gain %> points</strong> (<%= gain.label %>)<% } %>
+            </p>
+          <% } %>
+        <% } %>
+        <% if (completion.eligible) { %>
+          <p><strong>Congratulations, you completed this course!</strong></p>
+          <a class="btn btn-primary" href="/courses/<%= course._id %>/certificate">View your certificate</a>
+        <% } else { %>
+          <p class="muted">Complete every lesson and pass every quiz to earn a certificate.</p>
+        <% } %>
+      <% } %>
+    <% } %>
+  </section>
+<% } %>
+
+<% if (manage || enrolled) { %>
+  <nav class="jump-bar" aria-label="On this page">
+    <a href="#lessons"><%- include('../partials/icon', { name: 'book' }) %> Lessons</a>
+    <a href="#quizzes"><%- include('../partials/icon', { name: 'results' }) %> Quizzes</a>
+    <a href="#materials"><%- include('../partials/icon', { name: 'file' }) %> Materials</a>
+    <a href="#assignments"><%- include('../partials/icon', { name: 'clipboard' }) %> Assignments</a>
+    <a href="#announcements"><%- include('../partials/icon', { name: 'megaphone' }) %> Announcements</a>
+  </nav>
+<% } %>
+
+<% if (manage || enrolled) { %>
+<section id="lessons">
+  <div class="section-head"><h2>Lessons</h2><% if (manage) { %><a class="btn btn-small btn-secondary" href="/courses/<%= course._id %>/lessons/new">Add lesson</a><% } %></div>
+  <% if (lessons.length === 0) { %>
+    <p class="empty">
+      <% if (manage) { %>No lessons yet. <a href="/courses/<%= course._id %>/lessons/new">Add the first lesson</a>.<% } else { %>No lessons are available yet.<% } %>
+    </p>
+  <% } else { %>
+    <ol class="item-list">
+      <% lessons.forEach(function (lesson) { %>
+        <li class="item">
+          <div class="item-main">
+            <% if (!manage) { %>
+              <span class="check-mark <%= completed.has(String(lesson._id)) ? 'is-done' : '' %>" aria-label="<%= completed.has(String(lesson._id)) ? 'Completed' : 'Not completed' %>"><%= completed.has(String(lesson._id)) ? '✓' : '' %></span>
+            <% } %>
+            <div>
+              <a class="item-title" href="/lessons/<%= lesson._id %>"><%= lesson.title %></a>
+              <p class="muted"><%= lesson.description %></p>
+            </div>
+          </div>
+          <div class="item-side">
+            <% if (manage) { %>
+              <%- include('../partials/status-badge', { status: lesson.status }) %>
+              <a href="/lessons/<%= lesson._id %>/edit">Edit</a>
+            <% } %>
+          </div>
+        </li>
+      <% }); %>
+    </ol>
+  <% } %>
+</section>
+
+<section id="quizzes">
+  <div class="section-head"><h2>Quizzes</h2><% if (manage) { %><a class="btn btn-small btn-secondary" href="/courses/<%= course._id %>/quizzes/new">Add quiz</a><% } %></div>
+  <% if (quizzes.length === 0) { %>
+    <p class="empty">
+      <% if (manage) { %>No quizzes yet. <a href="/courses/<%= course._id %>/quizzes/new">Add a quiz</a>.<% } else { %>No quizzes are available yet.<% } %>
+    </p>
+  <% } else { %>
+    <ul class="item-list">
+      <% quizzes.forEach(function (quiz) {
+           var stat = quizStats.get(String(quiz._id)); %>
+        <li class="item">
+          <div class="item-main">
+            <div>
+              <a class="item-title" href="/quizzes/<%= quiz._id %>"><%= quiz.title %></a>
+              <% if (quiz.kind === 'pretest') { %><span class="badge badge-active">pre-test</span><% } else if (quiz.kind === 'posttest') { %><span class="badge badge-published">post-test</span><% } %>
+              <p class="muted"><%= plural(quiz.questions.length, 'question') %></p>
+            </div>
+          </div>
+          <div class="item-side">
+            <% if (manage) { %>
+              <%- include('../partials/status-badge', { status: quiz.status }) %>
+              <a href="/quizzes/<%= quiz._id %>/edit">Edit</a>
+            <% } else if (stat) { %>
+              <span class="score score-<%= scoreClass(stat.best) %>">Best: <%= stat.best %>%</span>
+              <span class="muted"><%= plural(stat.attempts, 'attempt') %></span>
+            <% } else { %>
+              <span class="muted">Not attempted</span>
+            <% } %>
+          </div>
+        </li>
+      <% }); %>
+    </ul>
+  <% } %>
+</section>
+<% } %>
+
+<% if (manage || enrolled) { %>
+  <section id="materials">
+    <div class="section-head">
+      <h2>Course materials</h2>
+      <% if (manage) { %><a class="btn btn-small btn-secondary" href="/courses/<%= course._id %>/materials/new">Add material</a><% } %>
+    </div>
+    <% if (materials.length === 0) { %>
+      <p class="empty">No materials have been shared yet.</p>
+    <% } else { %>
+      <% materials.forEach(function (material) { %>
+        <article class="card material">
+          <h3>
+            <%= material.title %>
+            <% if (manage) { %><%- include('../partials/status-badge', { status: material.status }) %><% } %>
+          </h3>
+          <p class="meta">Added <%= formatDate(material.createdAt) %></p>
+          <% if (material.description) { %><p class="prose-text"><%= material.description %></p><% } %>
+          <%- include('../partials/file-list', { files: material.files, base: '/files/materials/' + material._id }) %>
+          <% if (material.resourceUrl) { %><p><a href="<%= material.resourceUrl %>" target="_blank" rel="noopener noreferrer">Open link</a></p><% } %>
+          <% if (manage) { %>
+            <div class="row-actions">
+              <form method="post" action="/materials/<%= material._id %>/toggle" class="inline-form">
+                <%- include('../partials/csrf') %>
+                <button type="submit" class="btn btn-small btn-ghost"><%= material.status === 'published' ? 'Hide from learners' : 'Publish' %></button>
+              </form>
+              <form method="post" action="/materials/<%= material._id %>/delete" class="inline-form" data-confirm="Delete this material and its files?">
+                <%- include('../partials/csrf') %>
+                <button type="submit" class="btn btn-small btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          <% } %>
+        </article>
+      <% }); %>
+    <% } %>
+  </section>
+
+  <section id="assignments">
+    <div class="section-head">
+      <h2>Assignments</h2>
+      <% if (manage) { %><a class="btn btn-small btn-secondary" href="/courses/<%= course._id %>/assignments/new">New assignment</a><% } %>
+    </div>
+    <% if (assignments.length === 0) { %>
+      <p class="empty">No assignments yet.</p>
+    <% } else { %>
+      <ul class="item-list">
+        <% assignments.forEach(function (assignment) { var mine = submissionBy.get(String(assignment._id)); %>
+          <li class="item">
+            <div class="item-main">
+              <div>
+                <p class="item-title"><a href="/assignments/<%= assignment._id %>"><%= assignment.title %></a></p>
+                <p class="meta">
+                  <%= assignment.dueDate ? 'Due ' + formatDateTime(assignment.dueDate) : 'No due date' %> &middot; <%= assignment.maxPoints %> points
+                </p>
+              </div>
+            </div>
+            <div class="item-side">
+              <% if (manage) { %>
+                <%- include('../partials/status-badge', { status: assignment.status }) %>
+              <% } else if (mine && mine.gradedAt) { %>
+                <span class="badge badge-published">graded</span> <span class="score"><%= mine.grade %>/<%= assignment.maxPoints %></span>
+              <% } else if (mine) { %>
+                <span class="badge badge-active">submitted</span><% if (mine.late) { %> <span class="badge badge-draft">late</span><% } %>
+              <% } else if (assignment.dueDate && new Date() > new Date(assignment.dueDate)) { %>
+                <span class="badge badge-draft">overdue</span>
+              <% } else { %>
+                <span class="badge badge-archived">to do</span>
+              <% } %>
+            </div>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </section>
+<% } %>
+
+<% if (manage || enrolled) { %>
+  <section id="announcements">
+    <div class="section-head"><h2>Announcements</h2></div>
+    <% if (manage) { %>
+      <form method="post" action="/courses/<%= course._id %>/announcements" class="card form">
+        <%- include('../partials/csrf') %>
+        <div class="field">
+          <label for="ann-title">Title</label>
+          <input id="ann-title" name="title" type="text" required minlength="3" maxlength="120">
+        </div>
+        <div class="field">
+          <label for="ann-message">Message</label>
+          <textarea id="ann-message" name="message" rows="3" required maxlength="2000"></textarea>
+        </div>
+        <button type="submit" class="btn btn-secondary">Post announcement</button>
+      </form>
+    <% } %>
+    <% if (announcements.length === 0) { %>
+      <p class="empty">No announcements yet.</p>
+    <% } else { %>
+      <% announcements.forEach(function (item) { %>
+        <article class="card announcement">
+          <h3><%= item.title %></h3>
+          <p class="meta"><%= item.author ? item.author.name : 'Staff' %> &middot; <%= formatDateTime(item.createdAt) %></p>
+          <p class="prose-text"><%= item.message %></p>
+          <% if (manage) { %>
+            <form method="post" action="/courses/<%= course._id %>/announcements/<%= item._id %>/delete" data-confirm="Delete this announcement?">
+              <%- include('../partials/csrf') %>
+              <button type="submit" class="btn btn-small btn-outline-danger">Delete</button>
+            </form>
+          <% } %>
+        </article>
+      <% }); %>
+    <% } %>
+  </section>
+<% } %>
+
+<% if (manage) { %>
+  <section class="danger-zone card">
+    <h2>Delete course</h2>
+    <p class="muted">Deleting a course permanently removes its lessons, quizzes, learner progress and quiz results.</p>
+    <form method="post" action="/courses/<%= course._id %>/delete" data-confirm="Delete this course and everything in it? This cannot be undone.">
+      <%- include('../partials/csrf') %>
+      <button type="submit" class="btn btn-danger">Delete course</button>
+    </form>
+  </section>
+<% } %>

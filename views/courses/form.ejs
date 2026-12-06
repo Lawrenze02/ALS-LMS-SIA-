@@ -1,0 +1,99 @@
+<%- include('../partials/page-header', {
+  heading: isEdit ? 'Edit course' : 'New course',
+  subtitle: isEdit ? course.title : 'Courses group related lessons and quizzes. Learners only see published courses.',
+  backHref: isEdit ? '/courses/' + course._id : '/courses',
+  backLabel: isEdit ? 'Back to course' : 'Courses'
+}) %>
+
+<%- include('../partials/form-errors') %>
+
+<form method="post" action="<%= isEdit ? '/courses/' + course._id : '/courses' %>" class="card form form-narrow">
+  <%- include('../partials/csrf') %>
+
+  <div class="field <%= errors.map.title ? 'has-error' : '' %>">
+    <label for="title">Title</label>
+    <input id="title" name="title" type="text" value="<%= values.title %>" required minlength="3" maxlength="120">
+    <%- include('../partials/field-error', { field: 'title' }) %>
+  </div>
+
+  <div class="field <%= errors.map.description ? 'has-error' : '' %>">
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="5" required maxlength="2000"><%= values.description %></textarea>
+    <%- include('../partials/field-error', { field: 'description' }) %>
+  </div>
+
+  <div class="field <%= errors.map.gradeLevel ? 'has-error' : '' %>">
+    <label for="gradeLevel">Year level</label>
+    <select id="gradeLevel" name="gradeLevel" required data-course-grade>
+      <option value="">Choose a grade</option>
+      <% gradeLevels.forEach(function (grade) { %>
+        <option value="<%= grade %>" <%= values.gradeLevel === String(grade) ? 'selected' : '' %>>Grade <%= grade %></option>
+      <% }); %>
+    </select>
+    <%- include('../partials/field-error', { field: 'gradeLevel' }) %>
+  </div>
+
+  <div class="field <%= errors.map.seniorHighStrand ? 'has-error' : '' %>" data-course-strand-field>
+    <label for="seniorHighStrand">Senior high strand</label>
+    <select id="seniorHighStrand" name="seniorHighStrand" data-course-strand-select>
+      <option value="">Choose a strand</option>
+      <% Object.keys(shsStrands).forEach(function (strand) { %>
+        <option value="<%= strand %>" <%= values.seniorHighStrand === strand ? 'selected' : '' %>><%= shsStrands[strand] %></option>
+      <% }); %>
+    </select>
+    <p class="hint">Choose a strand to limit the subject list. “All strands” includes common subjects only.</p>
+    <%- include('../partials/field-error', { field: 'seniorHighStrand' }) %>
+  </div>
+
+  <div class="field <%= errors.map.subject ? 'has-error' : '' %>">
+    <label for="subject">Subject</label>
+    <select id="subject" name="subject" required data-course-subject>
+      <option value="">Choose a subject</option>
+      <% subjectOptions.forEach(function (option) { %>
+        <option value="<%= option.subject %>" data-grade="<%= option.gradeLevel %>" data-shs-strand="<%= option.strand %>" data-code="<%= option.metadata.code %>" data-strand="<%= option.metadata.learningStrand %>" <%= values.subject === option.subject && String(values.gradeLevel) === String(option.gradeLevel) && (Number(option.gradeLevel) < 11 || values.seniorHighStrand === option.strand) ? 'selected' : '' %>><%= option.metadata.code %> &mdash; <%= option.subject %> (Grade <%= option.gradeLevel %><%= option.strand ? ', ' + shsStrands[option.strand] : '' %>)</option>
+      <% }); %>
+    </select>
+    <p class="hint">Subject choices are limited to the selected year level and strand.</p>
+    <%- include('../partials/field-error', { field: 'subject' }) %>
+  </div>
+
+  <div class="field <%= errors.map.status ? 'has-error' : '' %>">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <% statuses.forEach(function (option) { %>
+        <option value="<%= option %>" <%= values.status === option ? 'selected' : '' %>><%= option %></option>
+      <% }); %>
+    </select>
+    <p class="hint">Draft courses are visible only to staff. Published courses are visible to all learners.</p>
+    <%- include('../partials/field-error', { field: 'status' }) %>
+  </div>
+
+  <% if (owners.length) { %>
+    <div class="field <%= errors.map.owner ? 'has-error' : '' %>">
+      <label for="owner">Owner</label>
+      <select id="owner" name="owner">
+        <% owners.forEach(function (owner) { %>
+          <option value="<%= owner._id %>" <%= values.owner === String(owner._id) ? 'selected' : '' %>><%= owner.name %> (<%= owner.role %>)</option>
+        <% }); %>
+      </select>
+      <%- include('../partials/field-error', { field: 'owner' }) %>
+    </div>
+  <% } %>
+
+  <div class="field <%= errors.map.communityLearningCenter ? 'has-error' : '' %>">
+    <label for="communityLearningCenter">Community Learning Center</label>
+    <select id="communityLearningCenter" name="communityLearningCenter">
+      <option value="">— Division-wide / unassigned —</option>
+      <% clcs.forEach(function (clc) { %>
+        <option value="<%= clc._id %>" <%= values.communityLearningCenter === String(clc._id) ? 'selected' : '' %>><%= clc.name %> (<%= clc.code %>)</option>
+      <% }); %>
+    </select>
+    <p class="hint">Optional during development. Use this to scope the course to one CLC.</p>
+    <%- include('../partials/field-error', { field: 'communityLearningCenter' }) %>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"><%= isEdit ? 'Save changes' : 'Create course' %></button>
+    <a class="btn btn-ghost" href="<%= isEdit ? '/courses/' + course._id : '/courses' %>">Cancel</a>
+  </div>
+</form>

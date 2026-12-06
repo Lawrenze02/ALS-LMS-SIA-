@@ -1,0 +1,11 @@
+<%# Params: files (array of stored file records), base (download URL prefix, e.g. /files/materials/<id>) %>
+<% if (files && files.length) { %>
+  <ul class="file-list">
+    <% files.forEach(function (file) { %>
+      <li>
+        <a href="<%= base %>/<%= file._id %>"><%= file.originalName %></a>
+        <span class="muted small">(<%= formatBytes(file.size) %>)</span>
+      </li>
+    <% }); %>
+  </ul>
+<% } %>

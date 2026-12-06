@@ -1,0 +1,96 @@
+<%- include('../partials/page-header', {
+  heading: isEdit ? 'Edit quiz' : 'New quiz',
+  subtitle: 'Course: ' + course.title,
+  backHref: isEdit ? '/quizzes/' + quiz._id : '/courses/' + course._id,
+  backLabel: isEdit ? 'Back to quiz' : 'Back to course'
+}) %>
+
+<%- include('../partials/form-errors') %>
+
+<form method="post" action="<%= isEdit ? '/quizzes/' + quiz._id : '/courses/' + course._id + '/quizzes' %>" class="card form" data-quiz-builder>
+  <%- include('../partials/csrf') %>
+
+  <div class="field <%= errors.map.title ? 'has-error' : '' %>">
+    <label for="title">Quiz title</label>
+    <input id="title" name="title" type="text" value="<%= values.title %>" required minlength="3" maxlength="150">
+    <%- include('../partials/field-error', { field: 'title' }) %>
+  </div>
+
+  <div class="field <%= errors.map.kind ? 'has-error' : '' %>">
+    <label for="kind">Quiz type</label>
+    <select id="kind" name="kind">
+      <option value="regular" <%= values.kind === 'regular' || !values.kind ? 'selected' : '' %>>Regular quiz</option>
+      <option value="pretest" <%= values.kind === 'pretest' ? 'selected' : '' %>>Pre-test (taken before the lessons)</option>
+      <option value="posttest" <%= values.kind === 'posttest' ? 'selected' : '' %>>Post-test (taken after the lessons)</option>
+    </select>
+    <p class="hint">A course can have one pre-test and one post-test. Together they show how much each learner improved. A pre-test never blocks the certificate. Pre-tests and post-tests are for the whole course, so the lesson choice below is ignored.</p>
+    <%- include('../partials/field-error', { field: 'kind' }) %>
+  </div>
+
+  <div class="field-row">
+    <div class="field <%= errors.map.lesson ? 'has-error' : '' %>">
+      <label for="lesson">Attach to lesson (optional)</label>
+      <select id="lesson" name="lesson">
+        <option value="">— Whole course —</option>
+        <% lessons.forEach(function (lesson) { %>
+          <option value="<%= lesson._id %>" <%= values.lesson === String(lesson._id) ? 'selected' : '' %>><%= lesson.title %></option>
+        <% }); %>
+      </select>
+      <%- include('../partials/field-error', { field: 'lesson' }) %>
+    </div>
+    <div class="field <%= errors.map.status ? 'has-error' : '' %>">
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <% statuses.forEach(function (option) { %>
+          <option value="<%= option %>" <%= values.status === option ? 'selected' : '' %>><%= option %></option>
+        <% }); %>
+      </select>
+      <%- include('../partials/field-error', { field: 'status' }) %>
+    </div>
+  </div>
+
+  <div class="field-row">
+    <div class="field <%= errors.map.passingScore ? 'has-error' : '' %>">
+      <label for="passingScore">Pass mark (%)</label>
+      <input id="passingScore" name="passingScore" type="number" min="0" max="100" step="1" value="<%= values.passingScore %>">
+      <p class="hint">Score a learner needs to pass. Used for certificates. 0 means no pass mark.</p>
+      <%- include('../partials/field-error', { field: 'passingScore' }) %>
+    </div>
+    <div class="field <%= errors.map.maxAttempts ? 'has-error' : '' %>">
+      <label for="maxAttempts">Attempts allowed</label>
+      <input id="maxAttempts" name="maxAttempts" type="number" min="0" max="20" step="1" value="<%= values.maxAttempts %>">
+      <p class="hint">Per learner. 0 means unlimited.</p>
+      <%- include('../partials/field-error', { field: 'maxAttempts' }) %>
+    </div>
+  </div>
+
+  <h2>Questions</h2>
+  <div id="questions" data-questions>
+    <% formQuestions.forEach(function (q, qi) { %>
+      <%- include('../partials/quiz-question', { q: q, qi: qi }) %>
+    <% }); %>
+  </div>
+  <p><button type="button" class="btn btn-secondary" data-add-question>Add question</button></p>
+
+  <template id="question-template">
+    <%- include('../partials/quiz-question', { q: { prompt: '', choices: ['', '', '', ''], correctIndex: -1 }, qi: 0 }) %>
+  </template>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"><%= isEdit ? 'Save quiz' : 'Create quiz' %></button>
+    <a class="btn btn-ghost" href="<%= isEdit ? '/quizzes/' + quiz._id : '/courses/' + course._id %>">Cancel</a>
+  </div>
+</form>
+
+<% if (isEdit) { %>
+  <section class="danger-zone card">
+    <h2>Delete quiz</h2>
+    <p class="muted">Deleting a quiz also deletes every learner's results for it.</p>
+    <form method="post" action="/quizzes/<%= quiz._id %>/delete" data-confirm="Delete this quiz and all of its results? This cannot be undone.">
+      <%- include('../partials/csrf') %>
+      <button type="submit" class="btn btn-danger">Delete quiz</button>
+    </form>
+  </section>
+<% } %>
+
+<script src="/js/quiz-builder.js" defer></script>

@@ -1,0 +1,68 @@
+<%- include('../partials/page-header', {
+  heading: isEdit ? 'Edit assignment' : 'New assignment',
+  subtitle: 'Course: ' + course.title,
+  backHref: isEdit ? '/assignments/' + assignment._id : '/courses/' + course._id + '#assignments',
+  backLabel: isEdit ? 'Back to assignment' : 'Back to course'
+}) %>
+
+<%- include('../partials/form-errors') %>
+
+<form method="post" enctype="multipart/form-data"
+      action="<%= isEdit ? '/assignments/' + assignment._id : '/courses/' + course._id + '/assignments' %>?_csrf=<%= csrfToken %>"
+      class="card form">
+  <div class="field <%= errors.map.title ? 'has-error' : '' %>">
+    <label for="title">Title</label>
+    <input id="title" name="title" type="text" value="<%= values.title %>" required minlength="3" maxlength="150">
+    <%- include('../partials/field-error', { field: 'title' }) %>
+  </div>
+
+  <div class="field <%= errors.map.instructions ? 'has-error' : '' %>">
+    <label for="instructions">Instructions</label>
+    <textarea id="instructions" name="instructions" rows="8" required maxlength="5000"><%= values.instructions %></textarea>
+    <p class="hint">Plain text. Leave a blank line between paragraphs.</p>
+    <%- include('../partials/field-error', { field: 'instructions' }) %>
+  </div>
+
+  <div class="field-row">
+    <div class="field <%= errors.map.dueDate ? 'has-error' : '' %>">
+      <label for="dueDate">Due date (optional)</label>
+      <input id="dueDate" name="dueDate" type="datetime-local" value="<%= values.dueDate %>">
+      <p class="hint">Late work is still accepted but is marked late.</p>
+      <%- include('../partials/field-error', { field: 'dueDate' }) %>
+    </div>
+    <div class="field <%= errors.map.maxPoints ? 'has-error' : '' %>">
+      <label for="maxPoints">Points</label>
+      <input id="maxPoints" name="maxPoints" type="number" min="1" max="1000" step="1" value="<%= values.maxPoints %>">
+      <%- include('../partials/field-error', { field: 'maxPoints' }) %>
+    </div>
+  </div>
+
+  <% if (isEdit && assignment.files.length) { %>
+    <fieldset class="field">
+      <legend>Attached files</legend>
+      <% assignment.files.forEach(function (file) { %>
+        <label class="option">
+          <input type="checkbox" name="removeFile" value="<%= file._id %>">
+          <span>Remove <strong><%= file.originalName %></strong> <span class="muted small">(<%= formatBytes(file.size) %>)</span></span>
+        </label>
+      <% }); %>
+    </fieldset>
+  <% } %>
+
+  <%- include('../partials/file-input', { label: isEdit ? 'Add more files (optional)' : 'Reference files (optional)', hint: 'A brief, template or rubric for learners.' }) %>
+
+  <div class="field <%= errors.map.status ? 'has-error' : '' %>">
+    <label for="status">Visibility</label>
+    <select id="status" name="status">
+      <option value="draft" <%= values.status === 'draft' ? 'selected' : '' %>>Draft: only staff can see it</option>
+      <option value="published" <%= values.status === 'published' ? 'selected' : '' %>>Published: enrolled learners can see and submit</option>
+    </select>
+    <%- include('../partials/field-error', { field: 'status' }) %>
+  </div>
+  <% if (errors.any) { %><p class="hint">Newly chosen files are not kept when a form has an error. Please choose them again.</p><% } %>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"><%= isEdit ? 'Save changes' : 'Create assignment' %></button>
+    <a class="btn btn-ghost" href="<%= isEdit ? '/assignments/' + assignment._id : '/courses/' + course._id + '#assignments' %>">Cancel</a>
+  </div>
+</form>

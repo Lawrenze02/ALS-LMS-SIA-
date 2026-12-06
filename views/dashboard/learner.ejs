@@ -1,0 +1,122 @@
+<%- include('../partials/page-header', {
+  heading: 'Welcome, ' + currentUser.name,
+  subtitle: 'Here is where you are in your learning.'
+}) %>
+
+<%
+  var resume = null;
+  courses.forEach(function (c) {
+    var q = progress.get(String(c._id)) || { total: 0, done: 0, percent: 0 };
+    if (!resume && q.total > 0 && q.done < q.total) resume = { course: c, p: q };
+  });
+  if (!resume && courses.length) resume = { course: courses[0], p: progress.get(String(courses[0]._id)) || { total: 0, done: 0, percent: 0 } };
+%>
+<% if (resume) { %>
+  <section class="continue-card" aria-label="Continue learning">
+    <div class="continue-body">
+      <span class="kicker"><%= resume.p.done > 0 ? 'Continue learning' : 'Start learning' %></span>
+      <h2><%= resume.course.title %></h2>
+      <%- include('../partials/progress-bar', { percent: resume.p.percent, label: resume.p.done + ' of ' + resume.p.total + ' lessons' }) %>
+    </div>
+    <a class="btn btn-primary btn-large" href="/courses/<%= resume.course._id %>"><%- include('../partials/icon', { name: 'play' }) %> <%= resume.p.done > 0 ? 'Continue' : 'Start' %></a>
+  </section>
+<% } %>
+
+<nav class="quick-actions" aria-label="Quick actions">
+  <a class="quick-action" href="/courses"><span class="qa-icon"><%- include('../partials/icon', { name: 'search' }) %></span><span><strong>Find a course</strong><small>Browse and request to join</small></span></a>
+  <a class="quick-action" href="/progress"><span class="qa-icon"><%- include('../partials/icon', { name: 'chart' }) %></span><span><strong>My progress</strong><small>Lessons you have finished</small></span></a>
+  <a class="quick-action" href="/attempts"><span class="qa-icon"><%- include('../partials/icon', { name: 'results' }) %></span><span><strong>My results</strong><small>Quiz scores and answers</small></span></a>
+  <a class="quick-action" href="/profile"><span class="qa-icon"><%- include('../partials/icon', { name: 'user' }) %></span><span><strong>My profile</strong><small>Your details and picture</small></span></a>
+</nav>
+
+<section class="card">
+  <h2>Overall progress</h2>
+  <% if (overall.total === 0) { %>
+    <p class="muted">You are not enrolled in any courses with published lessons yet.</p>
+  <% } else { %>
+    <%- include('../partials/progress-bar', { percent: overall.percent, label: overall.done + ' of ' + overall.total + ' lessons complete' }) %>
+  <% } %>
+</section>
+
+<section>
+  <div class="section-head">
+    <h2>Your courses</h2>
+    <a href="/courses">Browse all courses</a>
+  </div>
+  <% if (courses.length === 0) { %>
+    <p class="empty">You are not enrolled in any courses yet. <a href="/courses">Browse the course catalogue</a> to get started.</p>
+  <% } else { %>
+    <div class="grid grid-3">
+      <% courses.forEach(function (course) {
+           var p = progress.get(String(course._id)) || { total: 0, done: 0, percent: 0 }; %>
+        <article class="card course-card">
+          <h3><a href="/courses/<%= course._id %>"><%= course.title %></a></h3>
+          <p class="muted clamp"><%= course.description %></p>
+          <%- include('../partials/progress-bar', { percent: p.percent, label: p.done + '/' + p.total + ' lessons' }) %>
+          <a class="btn btn-small btn-secondary" href="/courses/<%= course._id %>"><%= p.done > 0 && p.done < p.total ? 'Continue' : p.done === p.total && p.total > 0 ? 'Review' : 'Start' %></a>
+        </article>
+      <% }); %>
+    </div>
+  <% } %>
+</section>
+
+<% if (todo.length) { %>
+  <section>
+    <div class="section-head"><h2>To do</h2></div>
+    <ul class="item-list">
+      <% todo.forEach(function (item) { %>
+        <li class="item">
+          <div class="item-main">
+            <div>
+              <p class="item-title"><a href="/assignments/<%= item._id %>"><%= item.title %></a></p>
+              <p class="meta"><%= item.course ? item.course.title : '' %></p>
+            </div>
+          </div>
+          <div class="item-side">
+            <span class="muted"><%= item.dueDate ? 'Due ' + formatDateTime(item.dueDate) : 'No due date' %></span>
+            <% if (item.dueDate && new Date() > new Date(item.dueDate)) { %><span class="badge badge-draft">overdue</span><% } %>
+          </div>
+        </li>
+      <% }); %>
+    </ul>
+  </section>
+<% } %>
+
+<% if (announcements.length) { %>
+  <section>
+    <div class="section-head"><h2>Latest announcements</h2></div>
+    <% announcements.forEach(function (item) { %>
+      <article class="card announcement">
+        <h3><%= item.title %></h3>
+        <p class="meta"><a href="/courses/<%= item.course._id %>"><%= item.course.title %></a> &middot; <%= formatDate(item.createdAt) %></p>
+        <p class="prose-text"><%= item.message %></p>
+      </article>
+    <% }); %>
+  </section>
+<% } %>
+
+<section>
+  <div class="section-head">
+    <h2>Recent quiz results</h2>
+    <a href="/attempts">All results</a>
+  </div>
+  <% if (recentAttempts.length === 0) { %>
+    <p class="empty">You have not taken any quizzes yet.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Quiz</th><th>Score</th><th>Submitted</th><th></th></tr></thead>
+        <tbody>
+          <% recentAttempts.forEach(function (attempt) { %>
+            <tr>
+              <td><%= attempt.quiz ? attempt.quiz.title : 'Deleted quiz' %></td>
+              <td><span class="score score-<%= scoreClass(attempt.percent) %>"><%= attempt.score %>/<%= attempt.total %> (<%= attempt.percent %>%)</span></td>
+              <td><%= formatDateTime(attempt.submittedAt) %></td>
+              <td><a href="/attempts/<%= attempt._id %>">Review</a></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>

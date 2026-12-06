@@ -1,0 +1,84 @@
+<%- include('../partials/page-header', {
+  heading: 'My profile',
+  subtitle: currentUser.email + ' · ' + currentUser.role
+}) %>
+
+<section class="card profile-picture-card">
+  <h2>Profile picture</h2>
+  <% if (errorSection === 'avatar') { %><%- include('../partials/form-errors') %><% } %>
+  <div class="profile-picture-preview">
+    <% if (currentUser.profilePicture) { %>
+      <img class="profile-picture" src="<%= currentUser.profilePicture %>" alt="Profile picture for <%= currentUser.name %>">
+    <% } else { %>
+      <span class="profile-picture profile-picture-placeholder" aria-hidden="true"><%= currentUser.name.charAt(0).toUpperCase() %></span>
+    <% } %>
+  </div>
+  <form method="post" action="/profile/avatar?_csrf=<%= csrfToken %>" enctype="multipart/form-data" class="form">
+    <div class="field">
+      <label for="avatar">Choose an image</label>
+      <input id="avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/gif,image/webp" required>
+      <p class="hint">JPG, PNG, GIF or WebP. 5 MB maximum.</p>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Upload picture</button></div>
+  </form>
+  <% if (currentUser.profilePicture) { %>
+    <form method="post" action="/profile/avatar/remove" class="profile-remove-form">
+      <%- include('../partials/csrf') %>
+      <button type="submit" class="btn btn-danger">Remove picture</button>
+    </form>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2>Account details</h2>
+  <dl class="profile-details">
+    <dt>Name</dt>
+    <dd><%= currentUser.name %></dd>
+    <dt>Email</dt>
+    <dd><%= currentUser.email %></dd>
+    <% if (currentUser.role === 'learner') { %>
+      <dt>Grade level</dt>
+      <dd><%= gradeLevel ? 'Grade ' + gradeLevel : 'Not assigned' %></dd>
+      <% if (gradeLevel >= 11) { %>
+        <dt>Senior high strand</dt>
+        <dd><%= currentUser.seniorHighStrand || 'Not assigned' %></dd>
+      <% } %>
+    <% } %>
+  </dl>
+  <p class="hint">Name and grade level can only be changed by an administrator or assigned teacher.</p>
+</section>
+
+<% if (currentUser.role === 'learner') { %>
+  <section class="card">
+    <h2>Overall course progress</h2>
+    <% if (overall && overall.total > 0) { %>
+      <%- include('../partials/progress-bar', { percent: overall.percent, label: overall.done + ' of ' + overall.total + ' lessons complete' }) %>
+    <% } else { %>
+      <p class="muted">No enrolled course lessons are available yet.</p>
+    <% } %>
+  </section>
+
+  <section class="card">
+    <h2>Enrolled subjects</h2>
+    <% if (!courses || courses.length === 0) { %>
+      <p class="muted">You are not enrolled in any subjects yet.</p>
+    <% } else { %>
+      <ul class="item-list">
+        <% courses.forEach(function (course) {
+             var courseProgress = progress.get(String(course._id)) || { percent: 0, done: 0, total: 0 }; %>
+          <li class="item">
+            <div class="item-main">
+              <div>
+                <p class="item-title"><a href="/courses/<%= course._id %>"><%= course.title %></a></p>
+                <p class="meta"><%= course.subjectCode || course.subject %><% if (course.learningStrand) { %><br><%= strandLabel(course.learningStrand) %><% } %></p>
+              </div>
+            </div>
+            <div class="item-side">
+              <%- include('../partials/progress-bar', { percent: courseProgress.percent, label: courseProgress.done + '/' + courseProgress.total + ' lessons' }) %>
+            </div>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </section>
+<% } %>

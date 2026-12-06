@@ -1,0 +1,12 @@
+<% if (errors && errors.list && errors.list.length) { %>
+  <div class="alert alert-error form-errors" role="alert">
+    <div>
+      <strong>Please fix the following:</strong>
+      <ul>
+        <% errors.list.forEach(function (message) { %>
+          <li><%= message %></li>
+        <% }); %>
+      </ul>
+    </div>
+  </div>
+<% } %>

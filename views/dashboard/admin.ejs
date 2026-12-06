@@ -1,0 +1,45 @@
+<%- include('../partials/page-header', {
+  heading: 'Administration',
+  subtitle: 'Accounts and learning content across the platform.'
+}) %>
+
+<nav class="quick-actions" aria-label="Quick actions">
+  <a class="quick-action" href="/users/new"><span class="qa-icon"><%- include('../partials/icon', { name: 'plus' }) %></span><span><strong>New user</strong><small>Add a teacher, learner or admin</small></span></a>
+  <a class="quick-action" href="/users"><span class="qa-icon"><%- include('../partials/icon', { name: 'users' }) %></span><span><strong>Manage users</strong><small>Roles, codes, deactivation</small></span></a>
+  <a class="quick-action" href="/clcs"><span class="qa-icon"><%- include('../partials/icon', { name: 'building' }) %></span><span><strong>Learning centers</strong><small>Manage CLCs</small></span></a>
+  <a class="quick-action" href="/attempts"><span class="qa-icon"><%- include('../partials/icon', { name: 'results' }) %></span><span><strong>All results</strong><small>Every quiz attempt</small></span></a>
+</nav>
+
+<section class="grid grid-4 stats">
+  <div class="card stat"><span class="stat-value"><%= stats.learners %></span><span class="stat-label">Learners</span></div>
+  <div class="card stat"><span class="stat-value"><%= stats.teachers %></span><span class="stat-label">Teachers</span></div>
+  <div class="card stat"><span class="stat-value"><%= stats.admins %></span><span class="stat-label">Administrators</span></div>
+  <div class="card stat"><span class="stat-value"><%= stats.inactive %></span><span class="stat-label">Inactive accounts</span></div>
+  <div class="card stat"><span class="stat-value"><%= stats.courses %></span><span class="stat-label">Courses</span></div>
+  <div class="card stat"><span class="stat-value"><%= stats.lessons %></span><span class="stat-label">Lessons</span></div>
+  <div class="card stat"><span class="stat-value"><%= stats.quizzes %></span><span class="stat-label">Quizzes</span></div>
+  <div class="card stat"><span class="stat-value"><%= stats.attempts %></span><span class="stat-label">Quiz attempts</span></div>
+</section>
+
+<section>
+  <div class="section-head">
+    <h2>Newest accounts</h2>
+    <a href="/users">Manage users</a>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th></tr></thead>
+      <tbody>
+        <% recentUsers.forEach(function (user) { %>
+          <tr>
+            <td><a href="/users/<%= user._id %>/edit"><%= user.name %></a></td>
+            <td><%= user.email %></td>
+            <td><span class="badge badge-role-<%= user.role %>"><%= user.role %></span></td>
+            <td><%- include('../partials/status-badge', { status: user.active ? 'active' : 'inactive' }) %></td>
+            <td><%= formatDate(user.createdAt) %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</section>

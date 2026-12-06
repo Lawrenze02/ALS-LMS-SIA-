@@ -1,0 +1,15 @@
+<div class="no-print page-actions certificate-actions">
+  <a class="btn btn-ghost" href="/courses/<%= course._id %>">&larr; Back to course</a>
+  <button type="button" class="btn btn-primary" data-print>Print or save as PDF</button>
+</div>
+
+<section class="certificate" aria-label="Certificate of completion">
+  <p class="certificate-kicker"><%= appName %></p>
+  <h1>Certificate of Completion</h1>
+  <p>This certifies that</p>
+  <p class="certificate-name"><%= currentUser.name %></p>
+  <p>has successfully completed every lesson and passed every quiz in the course</p>
+  <p class="certificate-course"><%= course.title %></p>
+  <p class="certificate-date">Completed on <%= formatDate(completedOn) %></p>
+  <% if (course.owner) { %><p class="muted">Course instructor: <%= course.owner.name %></p><% } %>
+</section>

@@ -1,0 +1,10 @@
+<%# Params: label, hint (optional). Shows the server's upload rules next to the picker. %>
+<div class="field <%= errors.map.files ? 'has-error' : '' %>">
+  <label for="files"><%= label %></label>
+  <input id="files" name="files" type="file" multiple accept="<%= uploadAccept %>" aria-describedby="files-hint">
+  <p class="hint" id="files-hint">
+    <%= typeof hint !== 'undefined' && hint ? hint + ' ' : '' %>Up to <%= uploadMaxFiles %> files, <%= uploadMaxMb %> MB each.
+    PDF, Word, PowerPoint, Excel, text, CSV, images (PNG, JPG, GIF) or ZIP.
+  </p>
+  <%- include('field-error', { field: 'files' }) %>
+</div>

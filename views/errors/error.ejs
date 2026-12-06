@@ -1,0 +1,11 @@
+<section class="error-page card">
+  <p class="error-code"><%= status %></p>
+  <h1><%= title %></h1>
+  <p class="lead"><%= message %></p>
+  <p>
+    <a class="btn btn-primary" href="/">Go to the home page</a>
+    <% if (currentUser) { %>
+      <a class="btn btn-secondary" href="/dashboard">Back to dashboard</a>
+    <% } %>
+  </p>
+</section>

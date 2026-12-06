@@ -1,0 +1,89 @@
+<%- include('../partials/page-header', {
+  heading: learner.name,
+  subtitle: learner.email + (learner.assignedTeacher ? ' · Teacher: ' + learner.assignedTeacher.name : ''),
+  backHref: '/progress/learners',
+  backLabel: 'All learners'
+}) %>
+
+<section class="card">
+  <h2>Year level</h2>
+  <form method="post" action="/progress/learners/<%= learner._id %>/grade" class="form">
+    <%- include('../partials/csrf') %>
+    <div class="field">
+      <label for="gradeLevel">Grade level</label>
+      <select id="gradeLevel" name="gradeLevel" required data-grade-strand-grade>
+        <% gradeLevels.forEach(function (grade) { %>
+          <option value="<%= grade %>" <%= Number(learner.gradeLevel) === grade ? 'selected' : '' %>>Grade <%= grade %></option>
+        <% }); %>
+      </select>
+    </div>
+    <div class="field" data-grade-strand-field>
+      <label for="seniorHighStrand">Senior high strand</label>
+      <select id="seniorHighStrand" name="seniorHighStrand" data-grade-strand-select>
+        <option value="">Choose a strand</option>
+        <% shsStrandValues.forEach(function (strand) { %>
+          <option value="<%= strand %>" <%= learner.seniorHighStrand === strand ? 'selected' : '' %>><%= shsStrands[strand] %></option>
+        <% }); %>
+      </select>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Update grade level</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Overall progress</h2>
+  <% if (overall.total === 0) { %>
+    <p class="muted">No enrolled courses have published lessons yet.</p>
+  <% } else { %>
+    <%- include('../partials/progress-bar', { percent: overall.percent, label: overall.done + ' of ' + overall.total + ' lessons complete' }) %>
+  <% } %>
+</section>
+
+<% courses.forEach(function (course) {
+     var p = progress.get(String(course._id)) || { total: 0, done: 0, percent: 0 };
+     var courseLessons = lessonsByCourse.get(String(course._id)) || []; %>
+  <section class="card">
+    <div class="section-head">
+      <h2><%= course.title %></h2>
+      <span class="muted"><%= p.done %>/<%= p.total %> lessons</span>
+    </div>
+    <%- include('../partials/progress-bar', { percent: p.percent, label: p.percent + '%' }) %>
+    <% if (courseLessons.length) { %>
+      <ul class="check-list">
+        <% courseLessons.forEach(function (lesson) { %>
+          <li>
+            <span class="check-mark <%= completed.has(String(lesson._id)) ? 'is-done' : '' %>" aria-hidden="true"><%= completed.has(String(lesson._id)) ? '✓' : '' %></span>
+            <span><%= lesson.title %></span>
+            <% if (completed.has(String(lesson._id))) { %><span class="muted">completed <%= formatDate(completed.get(String(lesson._id))) %></span><% } %>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </section>
+<% }); %>
+
+<section>
+  <div class="section-head"><h2>Quiz results</h2></div>
+  <% if (attempts.length === 0) { %>
+    <p class="empty">This learner has not submitted any quizzes yet.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Quiz</th><th>Course</th><th>Score</th><th>Submitted</th><th></th></tr></thead>
+        <tbody>
+          <% attempts.forEach(function (attempt) { %>
+            <tr>
+              <td><%= attempt.quiz ? attempt.quiz.title : 'Deleted quiz' %></td>
+              <td><%= attempt.quiz && attempt.quiz.course ? attempt.quiz.course.title : '—' %></td>
+              <td><span class="score score-<%= scoreClass(attempt.percent) %>"><%= attempt.score %>/<%= attempt.total %> (<%= attempt.percent %>%)</span></td>
+              <td><%= formatDateTime(attempt.submittedAt) %></td>
+              <td><a href="/attempts/<%= attempt._id %>">View</a></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>

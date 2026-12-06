@@ -1,0 +1,32 @@
+<%- include('../partials/page-header', {
+  heading: 'ALS Subject Catalog',
+  subtitle: learner
+    ? 'Subjects available for your grade level' + (grades[0] && grades[0].grade >= 11 ? ' and strand.' : '.')
+    : 'Grade 7–12 subject restrictions and system-generated course codes.'
+}) %>
+
+<% if (learner && grades[0] && grades[0].grade >= 11) { %>
+  <p class="muted">Your strand: <strong><%= seniorHighStrandLabel %></strong>. Common subjects and subjects for this strand are shown.</p>
+<% } %>
+
+<p class="muted">Senior High School coverage: <%= coreCount %> core subjects, <%= appliedCount %> applied subjects, and <%= tvlCount %> TVL subjects.</p>
+
+<% grades.forEach(function (grade) { %>
+  <section class="card" style="margin-bottom: 1rem;">
+    <h2>Grade <%= grade.grade %></h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Subject code</th><th>Subject</th><th>ALS learning strand</th></tr></thead>
+        <tbody>
+          <% grade.subjects.forEach(function (subject) { %>
+            <tr>
+              <td><code><%= subject.code %></code></td>
+              <td><%= subject.name %></td>
+              <td><%= strandLabel(subject.learningStrand) %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% }); %>

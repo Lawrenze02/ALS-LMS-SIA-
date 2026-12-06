@@ -1,0 +1,58 @@
+<%- include('../partials/page-header', {
+  heading: quiz.title,
+  subtitle: course.title + ' · ' + plural(quiz.questions.length, 'question'),
+  backHref: '/courses/' + course._id,
+  backLabel: 'Back to course'
+}) %>
+
+<%- include('../partials/form-errors') %>
+
+<p class="muted quiz-rules">
+  Pass mark: <strong><%= passingScore ? passingScore + '%' : 'none' %></strong> &middot;
+  Attempts: <strong><%= maxAttempts ? attemptsUsed + ' of ' + maxAttempts + ' used' : 'unlimited' %></strong>
+</p>
+
+<% if (limitReached) { %>
+  <div class="card note"><p><strong>You have used all attempts for this quiz.</strong> Review your results below.</p></div>
+<% } else { %>
+<form method="post" action="/quizzes/<%= quiz._id %>/attempts" class="quiz-form" data-quiz-form>
+  <%- include('../partials/csrf') %>
+  <% quiz.questions.forEach(function (question, index) { %>
+    <fieldset class="card question-card">
+      <legend><span class="question-number"><%= index + 1 %></span> <%= question.prompt %></legend>
+      <% question.choices.forEach(function (choice, ci) { %>
+        <label class="option">
+          <input type="radio" name="answers[<%= question._id %>]" value="<%= ci %>" <%= selected[String(question._id)] === ci ? 'checked' : '' %> required>
+          <span><%= choice %></span>
+        </label>
+      <% }); %>
+    </fieldset>
+  <% }); %>
+
+  <div class="quiz-submit card">
+    <span class="muted" data-answered-count aria-live="polite"></span>
+    <button type="submit" class="btn btn-primary btn-large">Submit answers</button>
+  </div>
+</form>
+<% } %>
+
+<% if (attempts.length) { %>
+  <section>
+    <div class="section-head"><h2>Your previous attempts</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Submitted</th><th>Score</th><th>Result</th><th></th></tr></thead>
+        <tbody>
+          <% attempts.forEach(function (attempt) { %>
+            <tr>
+              <td><%= formatDateTime(attempt.submittedAt) %></td>
+              <td><span class="score score-<%= scoreClass(attempt.percent) %>"><%= attempt.score %>/<%= attempt.total %> (<%= attempt.percent %>%)</span></td>
+              <td><% if (attempt.passingScore) { %><span class="badge <%= attempt.passed ? 'badge-published' : 'badge-archived' %>"><%= attempt.passed ? 'passed' : 'not passed' %></span><% } else { %>&mdash;<% } %></td>
+              <td><a href="/attempts/<%= attempt._id %>">Review</a></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% } %>

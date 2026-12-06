@@ -1,0 +1,112 @@
+<%- include('../partials/page-header', {
+  heading: isEdit ? 'Edit user' : 'New user',
+  subtitle: isEdit ? targetUser.email : 'Create a learner, teacher or administrator account.',
+  backHref: '/users',
+  backLabel: 'All users'
+}) %>
+
+<%- include('../partials/form-errors') %>
+
+<form method="post" action="<%= isEdit ? '/users/' + targetUser._id : '/users' %>" class="card form form-narrow" autocomplete="off">
+  <%- include('../partials/csrf') %>
+
+  <div class="field <%= errors.map.name ? 'has-error' : '' %>">
+    <label for="name">Full name</label>
+    <input id="name" name="name" type="text" value="<%= values.name %>" required minlength="2" maxlength="100">
+    <%- include('../partials/field-error', { field: 'name' }) %>
+  </div>
+
+  <div class="field <%= errors.map.email ? 'has-error' : '' %>">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" value="<%= values.email %>" required maxlength="254">
+    <%- include('../partials/field-error', { field: 'email' }) %>
+  </div>
+
+  <div class="field <%= errors.map.password ? 'has-error' : '' %>">
+    <label for="password"><%= isEdit ? 'New password' : 'Password' %></label>
+    <input id="password" name="password" type="password" <%= isEdit ? '' : 'required' %> minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="password-hint">
+    <p class="hint" id="password-hint">
+      <%= isEdit ? 'Leave blank to keep the current password. ' : '' %>8&ndash;72 characters with at least one letter and one number.
+    </p>
+    <%- include('../partials/field-error', { field: 'password' }) %>
+  </div>
+
+  <div class="field <%= errors.map.role ? 'has-error' : '' %>">
+    <label for="role">Role</label>
+    <select id="role" name="role" data-role-select>
+      <% ROLES.forEach(function (role) { %>
+        <option value="<%= role %>" <%= values.role === role ? 'selected' : '' %>><%= role %></option>
+      <% }); %>
+    </select>
+    <%- include('../partials/field-error', { field: 'role' }) %>
+  </div>
+
+  <div class="field <%= errors.map.gradeLevel ? 'has-error' : '' %>" data-learner-only>
+    <label for="gradeLevel">Year level</label>
+    <select id="gradeLevel" name="gradeLevel" data-user-grade>
+      <option value="">Choose a grade</option>
+      <% gradeLevels.forEach(function (grade) { %>
+        <option value="<%= grade %>" <%= values.gradeLevel === String(grade) ? 'selected' : '' %>>Grade <%= grade %></option>
+      <% }); %>
+    </select>
+    <%- include('../partials/field-error', { field: 'gradeLevel' }) %>
+  </div>
+
+  <div class="field <%= errors.map.seniorHighStrand ? 'has-error' : '' %>" data-learner-only data-user-strand-field>
+    <label for="seniorHighStrand">Senior high strand</label>
+    <select id="seniorHighStrand" name="seniorHighStrand" data-user-strand>
+      <option value="">Choose a strand</option>
+      <% shsStrandValues.forEach(function (strand) { %>
+        <option value="<%= strand %>" <%= values.seniorHighStrand === strand ? 'selected' : '' %>><%= shsStrands[strand] %></option>
+      <% }); %>
+    </select>
+    <%- include('../partials/field-error', { field: 'seniorHighStrand' }) %>
+  </div>
+
+  <div class="field <%= errors.map.assignedTeacher ? 'has-error' : '' %>" data-learner-only>
+    <label for="assignedTeacher">Assigned teacher</label>
+    <select id="assignedTeacher" name="assignedTeacher" aria-describedby="teacher-hint">
+      <option value="">— None —</option>
+      <% teachers.forEach(function (teacher) { %>
+        <option value="<%= teacher._id %>" <%= values.assignedTeacher === String(teacher._id) ? 'selected' : '' %>><%= teacher.name %> (<%= teacher.email %>)</option>
+      <% }); %>
+    </select>
+    <p class="hint" id="teacher-hint">Only for learners. The assigned teacher can view this learner's progress and quiz results.</p>
+    <%- include('../partials/field-error', { field: 'assignedTeacher' }) %>
+  </div>
+
+  <div class="hint" data-learner-only>
+    A unique six-digit activation code is generated automatically. Share the pending code from the Users list with the learner.
+  </div>
+
+  <div class="field <%= errors.map.communityLearningCenter ? 'has-error' : '' %>">
+    <label for="communityLearningCenter">Community Learning Center</label>
+    <select id="communityLearningCenter" name="communityLearningCenter">
+      <option value="">— None / division-wide —</option>
+      <% clcs.forEach(function (clc) { %>
+        <option value="<%= clc._id %>" <%= values.communityLearningCenter === String(clc._id) ? 'selected' : '' %>><%= clc.name %> (<%= clc.code %>)</option>
+      <% }); %>
+    </select>
+    <p class="hint">Assign this account to a CLC when needed.</p>
+    <%- include('../partials/field-error', { field: 'communityLearningCenter' }) %>
+  </div>
+
+  <% if (isEdit && targetUser && targetUser.role === 'learner') { %>
+    <div class="field">
+      <label>Activation code (read-only)</label>
+      <%- include('../partials/activation-code', { user: targetUser, compact: false }) %>
+    </div>
+  <% } %>
+
+  <div class="field field-check">
+    <label class="check">
+      <input type="checkbox" name="active" value="true" <%= values.active ? 'checked' : '' %>>
+      <span>Account is active (can sign in)</span>
+    </label>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"><%= isEdit ? 'Save changes' : 'Create user' %></button>
+    <a class="btn btn-ghost" href="/users">Cancel</a>
+  </div>
+</form>

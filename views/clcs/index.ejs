@@ -1,0 +1,34 @@
+<%- include('../partials/page-header', {
+  heading: 'Community Learning Centers',
+  subtitle: 'Manage the CLCs covered by this division.',
+  actions: [{ href: '/clcs/new', label: 'New CLC' }]
+}) %>
+
+<% if (clcs.length === 0) { %>
+  <p class="empty">No Community Learning Centers have been created yet. <a href="/clcs/new">Create one</a>.</p>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>CLC</th><th>Code</th><th>Division</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        <% clcs.forEach(function (clc) { %>
+          <tr>
+            <td><%= clc.name %></td>
+            <td><code><%= clc.code %></code></td>
+            <td><%= clc.division || '—' %></td>
+            <td><%- include('../partials/status-badge', { status: clc.active ? 'published' : 'draft' }) %></td>
+            <td class="row-actions">
+              <a href="/clcs/<%= clc._id %>/edit">Edit</a>
+              <form method="post" action="/clcs/<%= clc._id %>/delete" class="inline-form" data-confirm="Delete this CLC?">
+                <%- include('../partials/csrf') %>
+                <button type="submit" class="btn btn-small btn-outline-danger">Delete</button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+<% } %>

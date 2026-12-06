@@ -1,0 +1,11 @@
+<% if (user.activationCode) { %>
+  <code><%= user.activationCode %></code>
+  <% if (compact) { %><br><span class="badge <%= user.activationVerified !== false ? 'badge-active' : 'badge-inactive' %>"><%= user.activationVerified !== false ? (user.activationCodeUsed ? 'Used' : 'Activated') : 'Unused' %></span>
+  <% } else { %>
+    <p class="hint"><%= user.activationCodeUsed ? 'This code has been used and cannot be reused.' : 'Share this unique six-digit code with the learner. It cannot be edited.' %></p>
+  <% } %>
+<% } else if (compact) { %>
+  <span class="badge badge-inactive">Code needed</span>
+<% } else { %>
+  <p class="hint">No activation code is assigned to this legacy account.</p>
+<% } %>

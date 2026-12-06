@@ -1,0 +1,68 @@
+<%- include('../partials/page-header', {
+  heading: 'Enrolled learners',
+  subtitle: course.title,
+  backHref: '/courses/' + course._id,
+  backLabel: 'Back to course'
+}) %>
+
+<% if (pendingCount > 0) { %>
+  <h2>Enrollment requests (<%= pendingCount %>)</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Learner</th><th>Year level</th><th>Requested</th><th>Actions</th></tr></thead>
+      <tbody>
+        <% rows.filter(function (row) { return row.status === 'pending'; }).forEach(function (row) { %>
+          <tr>
+            <td><%= row.learner.name %><br><span class="muted small"><%= row.learner.email %></span></td>
+            <td>Grade <%= row.learner.gradeLevel || 'not set' %></td>
+            <td><%= formatDate(row.requestedAt) %></td>
+            <td class="row-actions">
+              <form method="post" action="/courses/<%= course._id %>/enrollments/<%= row._id %>/approve" class="inline-form">
+                <%- include('../partials/csrf') %>
+                <button type="submit" class="btn btn-small btn-primary">Approve</button>
+              </form>
+              <form method="post" action="/courses/<%= course._id %>/enrollments/<%= row._id %>/reject" class="inline-form">
+                <%- include('../partials/csrf') %>
+                <button type="submit" class="btn btn-small btn-ghost">Decline</button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<h2>Enrolled learners (<%= enrolledCount %>)</h2>
+<% if (rows.filter(function (row) { return row.status === 'approved'; }).length === 0) { %>
+  <p class="empty">No learners you can view are enrolled in this course yet.</p>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Learner</th><th>Enrolled</th><th>Lesson progress</th><% if (showGain) { %><th>Pre-test</th><th>Post-test</th><th>Change</th><% } %><th></th></tr></thead>
+      <tbody>
+        <% rows.filter(function (row) { return row.status === 'approved'; }).forEach(function (row) { %>
+          <tr>
+            <td>
+              <%= row.learner.name %>
+              <% if (!row.learner.active) { %><%- include('../partials/status-badge', { status: 'inactive' }) %><% } %>
+              <br><span class="muted small"><%= row.learner.email %></span>
+            </td>
+            <td>Grade <%= row.learner.gradeLevel || '—' %> &middot; <%= formatDate(row.enrolledAt) %></td>
+            <td class="progress-cell"><%- include('../partials/progress-bar', { percent: row.percent, label: row.done + '/' + row.total }) %></td>
+            <% if (showGain) { var g = row.gain || {}; %>
+              <td><%= g.pre === null || g.pre === undefined ? '—' : g.pre + '%' %></td>
+              <td><%= g.post === null || g.post === undefined ? '—' : g.post + '%' %></td>
+              <td><%= g.gain === null || g.gain === undefined ? '—' : (g.gain > 0 ? '+' : '') + g.gain + ' pts' %></td>
+            <% } %>
+            <td><a href="/progress/learners/<%= row.learner._id %>">Details</a></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<% if (hiddenCount > 0) { %>
+  <p class="muted"><%= plural(hiddenCount, 'other learner') %> enrolled but not assigned to you, so their details are not shown.</p>
+<% } %>

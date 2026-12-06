@@ -1,0 +1,41 @@
+<%- include('../partials/page-header', {
+  heading: isEdit ? 'Edit Community Learning Center' : 'New Community Learning Center',
+  subtitle: 'Assign learners, teachers and courses to the correct CLC.',
+  backHref: '/clcs',
+  backLabel: 'Community Learning Centers'
+}) %>
+
+<%- include('../partials/form-errors') %>
+<form method="post" action="<%= isEdit ? '/clcs/' + clc._id : '/clcs' %>" class="card form form-narrow">
+  <%- include('../partials/csrf') %>
+  <div class="field <%= errors.map.name ? 'has-error' : '' %>">
+    <label for="name">CLC name</label>
+    <input id="name" name="name" type="text" value="<%= values.name %>" required minlength="2" maxlength="120">
+    <%- include('../partials/field-error', { field: 'name' }) %>
+  </div>
+  <div class="field <%= errors.map.code ? 'has-error' : '' %>">
+    <label for="code">CLC code</label>
+    <input id="code" name="code" type="text" value="<%= values.code %>" required minlength="2" maxlength="30">
+    <%- include('../partials/field-error', { field: 'code' }) %>
+  </div>
+  <div class="field <%= errors.map.division ? 'has-error' : '' %>">
+    <label for="division">Schools Division Office</label>
+    <input id="division" name="division" type="text" value="<%= values.division %>" maxlength="120">
+    <%- include('../partials/field-error', { field: 'division' }) %>
+  </div>
+  <div class="field <%= errors.map.address ? 'has-error' : '' %>">
+    <label for="address">Address</label>
+    <textarea id="address" name="address" rows="3" maxlength="300"><%= values.address %></textarea>
+    <%- include('../partials/field-error', { field: 'address' }) %>
+  </div>
+  <div class="field field-check">
+    <label class="check">
+      <input type="checkbox" name="active" value="true" <%= values.active ? 'checked' : '' %>>
+      <span>CLC is active</span>
+    </label>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"><%= isEdit ? 'Save changes' : 'Create CLC' %></button>
+    <a class="btn btn-ghost" href="/clcs">Cancel</a>
+  </div>
+</form>

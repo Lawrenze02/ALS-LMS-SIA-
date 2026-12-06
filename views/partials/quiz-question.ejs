@@ -1,0 +1,23 @@
+<%# Params: q ({prompt, choices[], correctIndex}), qi (zero-based question index) %>
+<fieldset class="question" data-question>
+  <legend>Question <span data-q-number><%= qi + 1 %></span></legend>
+  <button type="button" class="btn btn-small btn-outline-danger question-remove" data-remove-question>Remove question</button>
+
+  <div class="field">
+    <label>Question text
+      <textarea name="questions[<%= qi %>][prompt]" rows="2" maxlength="500" required><%= q.prompt %></textarea>
+    </label>
+  </div>
+
+  <p class="hint">Fill in at least two answer choices and select the radio button next to the correct one.</p>
+  <div class="choices" data-choices>
+    <% q.choices.forEach(function (choice, ci) { %>
+      <div class="choice" data-choice>
+        <input type="radio" name="questions[<%= qi %>][correctIndex]" value="<%= ci %>" <%= q.correctIndex === ci ? 'checked' : '' %> aria-label="Mark choice <%= ci + 1 %> as the correct answer">
+        <input type="text" name="questions[<%= qi %>][choices][<%= ci %>]" value="<%= choice %>" maxlength="200" placeholder="Answer choice <%= ci + 1 %>" aria-label="Answer choice <%= ci + 1 %>">
+        <button type="button" class="icon-btn" data-remove-choice aria-label="Remove choice <%= ci + 1 %>">&times;</button>
+      </div>
+    <% }); %>
+  </div>
+  <button type="button" class="btn btn-small btn-secondary" data-add-choice>Add choice</button>
+</fieldset>

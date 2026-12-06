@@ -1,0 +1,33 @@
+<% var isLearner = currentUser.role === 'learner'; %>
+<%- include('../partials/page-header', {
+  heading: title,
+  subtitle: isLearner ? 'Every quiz you have submitted.' : (currentUser.role === 'teacher' ? 'Results from the learners assigned to you.' : 'Results from all learners.')
+}) %>
+
+<% if (attempts.length === 0) { %>
+  <p class="empty"><%= isLearner ? 'You have not submitted any quizzes yet.' : 'No quiz results to show yet.' %></p>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <% if (!isLearner) { %><th>Learner</th><% } %>
+          <th>Quiz</th><th>Course</th><th>Score</th><th>Submitted</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% attempts.forEach(function (attempt) { %>
+          <tr>
+            <% if (!isLearner) { %><td><%= attempt.learner ? attempt.learner.name : 'Unknown' %></td><% } %>
+            <td><%= attempt.quiz ? attempt.quiz.title : 'Deleted quiz' %></td>
+            <td><%= attempt.quiz && attempt.quiz.course ? attempt.quiz.course.title : '—' %></td>
+            <td><span class="score score-<%= scoreClass(attempt.percent) %>"><%= attempt.score %>/<%= attempt.total %> (<%= attempt.percent %>%)</span></td>
+            <td><%= formatDateTime(attempt.submittedAt) %></td>
+            <td><a href="/attempts/<%= attempt._id %>"><%= isLearner ? 'Review' : 'View' %></a></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+  <% if (attempts.length >= 200) { %><p class="muted">Showing the 200 most recent results.</p><% } %>
+<% } %>
