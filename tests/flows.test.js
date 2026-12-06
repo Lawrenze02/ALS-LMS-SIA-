@@ -30,6 +30,8 @@ const models = () => ({
   Progress: require('../models/Progress'),
   QuizAttempt: require('../models/QuizAttempt'),
   Enrollment: require('../models/Enrollment'),
+  Assignment: require('../models/Assignment'),
+  Submission: require('../models/Submission'),
   Announcement: require('../models/Announcement'),
 });
 
@@ -67,11 +69,59 @@ test('ADMIN flow: creates teacher and learner accounts, assigns learner, deactiv
   await admin.login('admin@test.local', PW);
   assert.match((await admin.get('/dashboard')).text, /Administrators/);
 
-  let res = await admin.post('/users', { name: 'Tina Teacher', email: 'tina@test.local', password: PW, role: 'teacher', active: 'true' }, '/users/new');
+  let res = await admin.post('/users', { name: 'Tina Teacher', email: 'tina@test.local', password: PW, role: 'teacher', teachingLevel: 'junior-high', active: 'true' }, '/users/new');
   assert.equal(res.status, 302, res.text);
   const { User } = models();
   const teacher = await User.findOne({ email: 'tina@test.local' });
   ids.teacher = String(teacher._id);
+
+  res = await admin.post('/users', {
+    name: 'Senior Teacher',
+    email: 'senior-teacher@test.local',
+    password: PW,
+    role: 'teacher',
+    teachingLevel: 'senior-high',
+    active: 'true',
+  }, '/users/new');
+  assert.equal(res.status, 302, res.text);
+  const seniorTeacher = await User.findOne({ email: 'senior-teacher@test.local' });
+  ids.seniorTeacher = String(seniorTeacher._id);
+
+  res = await admin.post('/users', {
+    name: 'Wrong Level Learner',
+    email: 'wrong-level@test.local',
+    password: PW,
+    role: 'learner',
+    gradeLevel: '7',
+    assignedTeacher: ids.seniorTeacher,
+    active: 'true',
+  }, '/users/new');
+  assert.equal(res.status, 400);
+  assert.match(res.text, /school level/i);
+
+  res = await admin.post('/users', {
+    name: 'Senior Learner',
+    email: 'senior-assigned@test.local',
+    password: PW,
+    role: 'learner',
+    gradeLevel: '11',
+    seniorHighStrand: 'STEM',
+    assignedTeacher: ids.seniorTeacher,
+    active: 'true',
+  }, '/users/new');
+  assert.equal(res.status, 302, res.text);
+  const seniorLearner = await User.findOne({ email: 'senior-assigned@test.local' });
+  ids.seniorLearner = String(seniorLearner._id);
+
+  res = await admin.post(`/users/${ids.seniorTeacher}`, {
+    name: 'Senior Teacher',
+    email: 'senior-teacher@test.local',
+    role: 'teacher',
+    teachingLevel: 'junior-high',
+    active: 'true',
+  }, `/users/${ids.seniorTeacher}/edit`);
+  assert.equal(res.status, 400);
+  assert.match(res.text, /Reassign 1 learner/);
 
   res = await admin.post('/users', { name: 'Leo Learner', email: 'leo@test.local', password: PW, role: 'learner', gradeLevel: '7', assignedTeacher: ids.teacher, active: 'true' }, '/users/new');
   assert.equal(res.status, 302, res.text);
@@ -131,6 +181,17 @@ test('ADMIN flow: creates teacher and learner accounts, assigns learner, deactiv
   const other = await helpers.createUser({ name: 'Olive Other', email: 'olive@test.local', role: 'learner', password: PW });
   ids.olive = String(other._id);
 
+  const assignmentOverview = await admin.get('/dashboard');
+  assert.match(assignmentOverview.text, /Adviser assignments/);
+  assert.match(assignmentOverview.text, /View unassigned learners/);
+  const unassignedUsers = await admin.get('/users?teacher=unassigned');
+  assert.match(unassignedUsers.text, /Olive Other/);
+  assert.match(unassignedUsers.text, /Assign adviser/);
+  assert.doesNotMatch(unassignedUsers.text, /Leo Learner/);
+  const tinaLearners = await admin.get(`/users?teacher=${ids.teacher}`);
+  assert.match(tinaLearners.text, /Leo Learner/);
+  assert.doesNotMatch(tinaLearners.text, /Olive Other/);
+
   // Deactivation blocks sign-in and kills open sessions.
   const victim = helpers.client(app);
   await victim.login('olive@test.local', PW);
@@ -147,10 +208,14 @@ test('TEACHER flow: builds a course, lesson and quiz, then publishes', async () 
   const t = helpers.client(app);
   await t.login('tina@test.local', PW);
   assert.match((await t.get('/dashboard')).text, /Assigned learners/);
+  assert.doesNotMatch((await t.get('/courses/new')).text, /value="11">Grade 11/);
   let gradeRes = await t.post(`/progress/learners/${ids.leo}/grade`, { gradeLevel: '8' }, '/progress/learners');
   assert.equal(gradeRes.status, 302);
   assert.equal((await require('../models/User').findById(ids.leo)).gradeLevel, 8);
   await t.post(`/progress/learners/${ids.leo}/grade`, { gradeLevel: '7' }, '/progress/learners');
+  gradeRes = await t.post(`/progress/learners/${ids.leo}/grade`, { gradeLevel: '11', seniorHighStrand: 'STEM' }, '/progress/learners');
+  assert.equal(gradeRes.status, 302);
+  assert.equal((await require('../models/User').findById(ids.leo)).gradeLevel, 7);
 
   // Validation error is shown and the form is re-rendered.
   let res = await t.post('/courses', { title: 'ab', description: '', status: 'draft' }, '/courses/new');
@@ -208,9 +273,24 @@ test('TEACHER flow: builds a course, lesson and quiz, then publishes', async () 
     subject: 'Pre-Calculus',
     status: 'draft',
   }, '/courses/new');
+  assert.equal(res.status, 400);
+  assert.match(res.text, /assigned school level/i);
+
+  const senior = helpers.client(app);
+  await senior.login('senior-teacher@test.local', PW);
+  assert.doesNotMatch((await senior.get('/courses/new')).text, /value="7">Grade 7/);
+  res = await senior.post('/courses', {
+    title: 'STEM Pre-Calculus',
+    description: 'Functions and trigonometry.',
+    gradeLevel: '11',
+    seniorHighStrand: 'STEM',
+    subject: 'Pre-Calculus',
+    status: 'draft',
+  }, '/courses/new');
   assert.equal(res.status, 302, res.text);
   const stemCourse = await Course.findOne({ title: 'STEM Pre-Calculus' });
   assert.equal(stemCourse.seniorHighStrand, 'STEM');
+  assert.equal(String(stemCourse.owner), ids.seniorTeacher);
 
   const secondTeacher = await helpers.createUser({
     name: 'Another Teacher',
@@ -218,7 +298,7 @@ test('TEACHER flow: builds a course, lesson and quiz, then publishes', async () 
     role: 'teacher',
     password: PW,
   });
-  await Course.create({
+  const anotherTeacherCourse = await Course.create({
     title: 'Another Teacher Course',
     description: 'Owned by another teacher.',
     gradeLevel: 7,
@@ -226,9 +306,52 @@ test('TEACHER flow: builds a course, lesson and quiz, then publishes', async () 
     status: 'published',
     owner: secondTeacher._id,
   });
+  const { Assignment, Enrollment, Submission } = models();
+  await Enrollment.create({
+    learner: ids.leo,
+    course: anotherTeacherCourse._id,
+    status: 'approved',
+  });
+  const crossSubjectAssignment = await Assignment.create({
+    course: anotherTeacherCourse._id,
+    createdBy: secondTeacher._id,
+    title: 'English writing task',
+    instructions: 'Write a short response.',
+    status: 'published',
+  });
+  const crossSubjectSubmission = await Submission.create({
+    assignment: crossSubjectAssignment._id,
+    learner: ids.leo,
+    course: anotherTeacherCourse._id,
+    comment: 'My response is ready.',
+  });
+
+  const learnerProgress = await t.get(`/progress/learners/${ids.leo}`);
+  assert.match(learnerProgress.text, /English writing task/);
+  const adviserAssignment = await t.get(`/assignments/${crossSubjectAssignment._id}?learner=${ids.leo}`);
+  assert.equal(adviserAssignment.status, 200);
+  assert.match(adviserAssignment.text, /Leo Learner/);
+  const adviserDashboard = await t.get('/dashboard');
+  assert.match(adviserDashboard.text, /English writing task/);
+
+  const courseOwnerClient = helpers.client(app);
+  await courseOwnerClient.login('another-teacher@test.local', PW);
+  const courseOwnerAssignment = await courseOwnerClient.get(`/assignments/${crossSubjectAssignment._id}`);
+  assert.equal(courseOwnerAssignment.status, 200);
+  assert.doesNotMatch(courseOwnerAssignment.text, /Leo Learner/);
+  assert.equal((await courseOwnerClient.get(`/submissions/${crossSubjectSubmission._id}`)).status, 403);
+
+  const review = await t.get(`/submissions/${crossSubjectSubmission._id}`);
+  assert.equal(review.status, 200);
+  const gradeResponse = await t.post(`/submissions/${crossSubjectSubmission._id}/grade`, {
+    grade: '87',
+    feedback: 'Good work.',
+  }, `/submissions/${crossSubjectSubmission._id}`);
+  assert.equal(gradeResponse.status, 302, gradeResponse.text);
+  assert.equal(String((await Submission.findById(crossSubjectSubmission._id)).gradedBy), ids.teacher);
   const dashboard = await t.get('/dashboard');
   assert.match(dashboard.text, /Algebra Basics/);
-  assert.match(dashboard.text, /STEM Pre-Calculus/);
+  assert.doesNotMatch(dashboard.text, /STEM Pre-Calculus/);
   assert.doesNotMatch(dashboard.text, /Another Teacher Course/);
   for (let index = 1; index <= 7; index += 1) {
     await Course.create({
@@ -240,6 +363,7 @@ test('TEACHER flow: builds a course, lesson and quiz, then publishes', async () 
       owner: ids.teacher,
     });
   }
+  assert.match((await senior.get('/dashboard')).text, /STEM Pre-Calculus/);
   const allCoursesDashboard = await t.get('/dashboard');
   for (let index = 1; index <= 7; index += 1) {
     assert.match(allCoursesDashboard.text, new RegExp(`Teacher Dashboard Course ${index}`));
@@ -303,6 +427,7 @@ test('SHS learners only see common and strand-matched subjects', async () => {
     role: 'learner',
     gradeLevel: 11,
     seniorHighStrand: 'STEM',
+    assignedTeacher: ids.seniorTeacher,
     activationVerified: true,
     password: PW,
   });
@@ -343,6 +468,8 @@ test('SHS learners only see common and strand-matched subjects', async () => {
   assert.match(guidelines.text, /Alternative Learning System Act/);
   const courses = await student.get('/courses');
   assert.match(courses.text, /Only published courses applicable to your grade level and strand/);
+  assert.match(courses.text, /Your adviser: Senior Teacher/);
+  assert.doesNotMatch(courses.text, /by Tina Teacher/);
   assert.match(courses.text, /STEM Course for Filtering/);
   assert.match(courses.text, /Common Course for Filtering/);
   assert.doesNotMatch(courses.text, /ABM Course for Filtering/);
@@ -666,6 +793,7 @@ test('PROFILE: read-only account details and learner progress', async () => {
   const profilePage = await leo.get('/profile');
   assert.equal(profilePage.status, 200);
   assert.match(profilePage.text, /Leo Learner/);
+  assert.match(profilePage.text, /Tina Teacher/);
   assert.match(profilePage.text, /Account details/);
   assert.doesNotMatch(profilePage.text, /Change password/);
   assert.doesNotMatch(profilePage.text, /name="name"/);
@@ -753,4 +881,36 @@ test('sign out ends the session', async () => {
   const res = await leo.post('/logout', {}, '/dashboard');
   assert.equal(res.status, 302);
   assert.equal((await leo.get('/dashboard')).headers.location, '/login');
+});
+
+test('ADMIN assigns unassigned learners only to teachers for their school level', async () => {
+  const { User } = models();
+  const juniorLearner = await helpers.createUser({
+    name: 'Junior Unassigned',
+    email: 'junior-unassigned@test.local',
+    role: 'learner',
+    gradeLevel: 8,
+    password: PW,
+  });
+  const seniorLearner = await helpers.createUser({
+    name: 'Senior Unassigned',
+    email: 'senior-unassigned@test.local',
+    role: 'learner',
+    gradeLevel: 12,
+    password: PW,
+  });
+  const admin = helpers.client(app);
+  await admin.login('admin@test.local', PW);
+  const res = await admin.post('/users/assign-unassigned', {}, '/users');
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.location, '/users?teacher=unassigned');
+
+  const [junior, senior, alreadyAssigned] = await Promise.all([
+    User.findById(juniorLearner._id).populate('assignedTeacher', 'teachingLevel'),
+    User.findById(seniorLearner._id).populate('assignedTeacher', 'teachingLevel'),
+    User.findById(ids.leo),
+  ]);
+  assert.equal(junior.assignedTeacher.teachingLevel, 'junior-high');
+  assert.equal(senior.assignedTeacher.teachingLevel, 'senior-high');
+  assert.equal(String(alreadyAssigned.assignedTeacher), ids.teacher);
 });

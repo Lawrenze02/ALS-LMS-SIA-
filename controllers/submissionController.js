@@ -2,6 +2,7 @@
 
 const Course = require('../models/Course');
 const Assignment = require('../models/Assignment');
+const Enrollment = require('../models/Enrollment');
 const Submission = require('../models/Submission');
 const { audit } = require('../services/auditService');
 const asyncHandler = require('../utils/asyncHandler');
@@ -89,7 +90,20 @@ async function loadForStaff(req) {
   const assignment = await Assignment.findById(submission.assignment);
   const course = assignment ? await Course.findById(assignment.course) : null;
   if (!assignment || !course) throw notFound('That submission could not be found.');
-  if (courseAccess(req.user, course) !== 'manage') throw notFound();
+  if (
+    req.user.role === 'teacher' &&
+    !sameId(course.owner, req.user._id) &&
+    (course.status !== 'published' || assignment.status !== 'published')
+  ) throw notFound('That submission could not be found.');
+  if (
+    req.user.role === 'teacher' &&
+    !sameId(course.owner, req.user._id) &&
+    !(await Enrollment.exists({
+      learner: submission.learner._id,
+      course: course._id,
+      status: { $in: ['approved', null] },
+    }))
+  ) throw notFound('That submission could not be found.');
   if (!canViewLearner(req.user, submission.learner)) {
     throw forbidden('You can only review work from learners assigned to you.');
   }
@@ -157,7 +171,21 @@ exports.download = asyncHandler(async (req, res, next) => {
   } else {
     const assignment = await Assignment.findById(submission.assignment);
     const course = assignment ? await Course.findById(assignment.course) : null;
-    if (!course || courseAccess(req.user, course) !== 'manage') throw notFound();
+    if (!course) throw notFound();
+    if (
+      req.user.role === 'teacher' &&
+      !sameId(course.owner, req.user._id) &&
+      (course.status !== 'published' || assignment.status !== 'published')
+    ) throw notFound();
+    if (
+      req.user.role === 'teacher' &&
+      !sameId(course.owner, req.user._id) &&
+      !(await Enrollment.exists({
+        learner: submission.learner._id,
+        course: course._id,
+        status: { $in: ['approved', null] },
+      }))
+    ) throw notFound();
     if (!canViewLearner(req.user, submission.learner)) {
       throw forbidden('You can only open work from learners assigned to you.');
     }

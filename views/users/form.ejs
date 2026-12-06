@@ -41,6 +41,17 @@
     <%- include('../partials/field-error', { field: 'role' }) %>
   </div>
 
+  <div class="field <%= errors.map.teachingLevel ? 'has-error' : '' %>" data-teacher-only>
+    <label for="teachingLevel">Teaching level</label>
+    <select id="teachingLevel" name="teachingLevel" data-teaching-level>
+      <option value="">Choose a teaching level</option>
+      <% Object.keys(teachingLevels).forEach(function (level) { %>
+        <option value="<%= level %>" <%= values.teachingLevel === level ? 'selected' : '' %>><%= teachingLevels[level] %></option>
+      <% }); %>
+    </select>
+    <%- include('../partials/field-error', { field: 'teachingLevel' }) %>
+  </div>
+
   <div class="field <%= errors.map.gradeLevel ? 'has-error' : '' %>" data-learner-only>
     <label for="gradeLevel">Year level</label>
     <select id="gradeLevel" name="gradeLevel" data-user-grade>
@@ -64,14 +75,14 @@
   </div>
 
   <div class="field <%= errors.map.assignedTeacher ? 'has-error' : '' %>" data-learner-only>
-    <label for="assignedTeacher">Assigned teacher</label>
+    <label for="assignedTeacher">Assigned adviser</label>
     <select id="assignedTeacher" name="assignedTeacher" aria-describedby="teacher-hint">
       <option value="">— None —</option>
       <% teachers.forEach(function (teacher) { %>
-        <option value="<%= teacher._id %>" <%= values.assignedTeacher === String(teacher._id) ? 'selected' : '' %>><%= teacher.name %> (<%= teacher.email %>)</option>
+        <option value="<%= teacher._id %>" data-teaching-level="<%= teacher.teachingLevel %>" <%= values.assignedTeacher === String(teacher._id) ? 'selected' : '' %>><%= teacher.name %> (<%= teacher.email %>)</option>
       <% }); %>
     </select>
-    <p class="hint" id="teacher-hint">Only for learners. The assigned teacher can view this learner's progress and quiz results.</p>
+    <p class="hint" id="teacher-hint">Choose a teacher for this learner’s school level. This adviser supports the learner across subjects and can view their progress and quiz results.</p>
     <%- include('../partials/field-error', { field: 'assignedTeacher' }) %>
   </div>
 

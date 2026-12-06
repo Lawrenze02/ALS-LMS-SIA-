@@ -14,6 +14,7 @@ router.param('id', validateIdParam);
 router.use(requireRole('admin'));
 
 router.get('/', users.index);
+router.post('/assign-unassigned', users.assignUnassigned);
 router.get('/new', users.newForm);
 router.post('/', rules.create, users.create);
 router.get('/:id/edit', users.editForm);

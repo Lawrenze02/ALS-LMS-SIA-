@@ -55,7 +55,7 @@
         <p class="meta">
           <%= plural(lessonCounts.get(String(course._id)) || 0, 'lesson') %> &middot;
           <%= plural(quizCounts.get(String(course._id)) || 0, 'quiz') %>
-          <% if (course.owner) { %>&middot; by <%= course.owner.name %><% } %>
+          &middot; Your adviser: <%= adviser ? adviser.name : 'Not assigned' %>
         </p>
         <% if (enrolled.has(String(course._id))) { %>
           <%- include('../partials/progress-bar', { percent: p.percent, label: p.done + '/' + p.total + ' complete' }) %>
@@ -74,7 +74,7 @@
       <thead>
         <tr>
           <th>Course</th>
-          <% if (currentUser.role === 'admin') { %><th>Owner</th><% } %>
+          <% if (currentUser.role === 'admin') { %><th>Content manager</th><% } %>
           <th>Status</th><th>Lessons</th><th>Quizzes</th><th>Updated</th><th>Actions</th>
         </tr>
       </thead>

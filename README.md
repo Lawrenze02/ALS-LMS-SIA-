@@ -8,6 +8,8 @@ A small learning management system built with **Node.js, Express, MongoDB (Mongo
 - Course catalogue with **title search**; courses are draft / published / archived
 - **Enrolment**: learners request to join published courses, and the course teacher approves or declines requests before course activities become available; leaving keeps progress and results
 - **Year levels and subjects**: learners select Grades 7–12; Grade 11–12 learners also choose a strand (STEM, ABM, HUMSS, GAS, TVL, Arts and Design, or Sports). The catalogue shows common subjects and courses for their selected strand. Course creation filters subjects by grade and strand, with server-side validation. Grades 7–10 use the Junior High School subject set. Each subject course includes three original, long-form text modules and a quiz for each module.
+- **Teacher levels**: Junior High teachers can only be assigned to Grades 7–10 learners and courses; Senior High teachers can only be assigned to Grades 11–12 learners and courses. Elementary grades are not part of this app's current Grade 7–12 curriculum.
+- **Single adviser per learner**: each learner has one `assignedTeacher` reference. Their adviser can see progress and quiz results across every enrolled subject and review that learner's submissions across courses; course ownership still controls shared course-content editing.
 - Lessons with ordering, optional resource link, draft/published status, previous/next navigation
 - **Progress tracking**: submit every published quiz attached to a lesson before marking it complete; view per-course and overall progress bars
 - Multiple-choice **quizzes** with a configurable **pass mark** and **attempt limit**; instant server-side scoring, pass/fail result, per-question answer review, full attempt history
@@ -23,19 +25,21 @@ A small learning management system built with **Node.js, Express, MongoDB (Mongo
 **Teaching**
 - Course, lesson and quiz management with a dynamic quiz builder; draft → publish workflow
 - **Course roster**: enrolled learners with lesson progress (teachers see only their assigned learners)
-- Results and progress of assigned learners; per-quiz statistics (attempts, average score)
+- Results and progress of assigned learners across their enrolled subjects; review and grade those learners' submissions across courses; per-quiz statistics (attempts, average score)
 - Post and delete course announcements
 - **Upload materials** (files and/or links, draft or published) and **create assignments** with attachments, due date and points
 - **Grade submissions** with a score and written feedback, return work for resubmission; "Waiting for grading" list on the dashboard (assigned learners only)
 
 **Administration**
-- Create/edit users, change roles, assign learners to teachers, activate/deactivate accounts (takes effect immediately)
+- Create/edit users, change roles and teacher levels, assign/reassign learners only to teachers in the matching school level, see per-teacher assignment counts and unassigned learners, activate/deactivate accounts (takes effect immediately)
 - Manage all courses and content, reassign course owners, view every result; dashboards for each role
 
 **Accounts & security**
 - Learner registration and sign in; Grade 11–12 learners select a strand during registration. Each new learner gets a unique, automatically generated six-digit activation code. An administrator shares it with the learner, and it can be used only once before learning features unlock.
 - Learner profile displays grade level, enrolled subjects and course progress; name and grade changes are staff-managed, and password changes are not available on the profile page
 - bcrypt password hashing, MongoDB-backed sessions, CSRF protection, role- and ownership-based access control, input validation/sanitising, rate-limited sign-in, safe error pages
+
+The learner-to-adviser relationship is already stored as a single `User.assignedTeacher` reference with an index; subject courses have their own content owner and are not student-teacher assignment records. No destructive data migration is needed for adviser assignments.
 
 ## Roles
 
@@ -82,9 +86,15 @@ Demo account and course/module seed definitions are in [`scripts/seed.js`](./scr
 | Role | Email | Password |
 |------|-------|----------|
 | Administrator | `admin@demo.learnhub.test` | `DemoPass123` |
-| Teacher | `teacher@demo.learnhub.test` | `DemoPass123` |
-| Teacher | `teacher2@demo.learnhub.test` | `DemoPass123` |
-| Teacher | `teacher3@demo.learnhub.test` | `DemoPass123` |
+| Senior High teacher — Maria Santos | `teacher@demo.learnhub.test` | `DemoPass123` |
+| Senior High teacher — Jose Reyes | `teacher2@demo.learnhub.test` | `DemoPass123` |
+| Senior High teacher — Ana Cruz | `teacher3@demo.learnhub.test` | `DemoPass123` |
+| Junior High teacher — Lourdes Dela Cruz | `teacher4@demo.learnhub.test` | `DemoPass123` |
+| Junior High teacher — Ramon Garcia | `teacher5@demo.learnhub.test` | `DemoPass123` |
+| Junior High teacher — Patricia Mendoza | `teacher6@demo.learnhub.test` | `DemoPass123` |
+| Senior High teacher — Emmanuel Bautista | `teacher7@demo.learnhub.test` | `DemoPass123` |
+| Senior High teacher — Teresa Villanueva | `teacher8@demo.learnhub.test` | `DemoPass123` |
+| Senior High teacher — Andres Flores | `teacher9@demo.learnhub.test` | `DemoPass123` |
 | Learner (assigned to teacher) | `learner@demo.learnhub.test` | `DemoPass123` |
 | Learner (assigned to teacher) | `learner2@demo.learnhub.test` | `DemoPass123` |
 | Learner (assigned to teacher 2) | `learner3@demo.learnhub.test` | `DemoPass123` |
@@ -99,7 +109,7 @@ Demo account and course/module seed definitions are in [`scripts/seed.js`](./scr
 | Grade 12 Arts and Design learner | `learner-arts@demo.learnhub.test` | `DemoPass123` |
 | Grade 12 Sports learner | `learner-sports@demo.learnhub.test` | `DemoPass123` |
 
-The 120 additional learners use `student001@demo.learnhub.test` through `student120@demo.learnhub.test`; they are distributed across Grades 7–12 and all senior-high strands and assigned among the three sample teachers. `DemoPass123` is a local-only default for these accounts. Override it with `SEED_ADMIN_PASSWORD`, `SEED_TEACHER_PASSWORD` and `SEED_LEARNER_PASSWORD` in `.env`. Newly seeded demo learners can sign in without activation. Never reuse these accounts or passwords anywhere real. For a real first administrator use `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `npm run create-admin`.
+The 120 additional learners use `student001@demo.learnhub.test` through `student120@demo.learnhub.test`; they are distributed across Grades 7–12 and all senior-high strands, and assigned only to teachers in the matching school level. Subject courses are also distributed among the teachers for their respective levels. `DemoPass123` is a local-only default for these accounts. Override it with `SEED_ADMIN_PASSWORD`, `SEED_TEACHER_PASSWORD` and `SEED_LEARNER_PASSWORD` in `.env`. Newly seeded demo learners can sign in without activation. Never reuse these accounts or passwords anywhere real. For a real first administrator use `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `npm run create-admin`.
 
 ## Suggested demonstration walk-throughs
 

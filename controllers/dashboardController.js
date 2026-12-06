@@ -96,7 +96,6 @@ async function teacherDashboard(req, res) {
   // Submitted work from assigned learners that has not been graded yet (oldest first).
   const toGrade = await Submission.find({
     learner: { $in: learners.map((learner) => learner._id) },
-    course: { $in: courseIds },
     gradedAt: null,
   })
     .sort({ submittedAt: 1 })
@@ -117,7 +116,7 @@ async function teacherDashboard(req, res) {
 }
 
 async function adminDashboard(req, res) {
-  const [learners, teachers, admins, inactive, courses, lessons, quizzes, attempts, recentUsers] =
+  const [learners, teachers, admins, inactive, courses, lessons, quizzes, attempts, recentUsers, teacherAccounts, teacherCounts, unassignedLearners] =
     await Promise.all([
       User.countDocuments({ role: 'learner' }),
       User.countDocuments({ role: 'teacher' }),
@@ -128,11 +127,24 @@ async function adminDashboard(req, res) {
       Quiz.countDocuments({}),
       QuizAttempt.countDocuments({}),
       User.find({}).sort({ createdAt: -1 }).limit(6).select('name email role active createdAt').lean(),
+      User.find({ role: 'teacher' }).select('name active teachingLevel').sort({ name: 1 }).lean(),
+      User.aggregate([
+        { $match: { role: 'learner', assignedTeacher: { $ne: null } } },
+        { $group: { _id: '$assignedTeacher', learners: { $sum: 1 } } },
+      ]),
+      User.countDocuments({ role: 'learner', assignedTeacher: null }),
     ]);
+  const countByTeacher = new Map(teacherCounts.map((row) => [String(row._id), row.learners]));
+  const teacherAssignments = teacherAccounts.map((teacher) => ({
+    ...teacher,
+    learnerCount: countByTeacher.get(String(teacher._id)) || 0,
+  }));
 
   res.render('dashboard/admin', {
     title: 'Dashboard',
     stats: { learners, teachers, admins, inactive, courses, lessons, quizzes, attempts },
+    teacherAssignments,
+    unassignedLearners,
     recentUsers,
   });
 }

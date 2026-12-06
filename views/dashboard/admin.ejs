@@ -23,6 +23,32 @@
 
 <section>
   <div class="section-head">
+    <h2>Adviser assignments</h2>
+    <a href="/users?teacher=unassigned">View unassigned learners (<%= unassignedLearners %>)</a>
+  </div>
+  <% if (teacherAssignments.length === 0) { %>
+    <p class="empty">No teacher accounts are available.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Teacher</th><th>Teaching level</th><th>Assigned learners</th><th></th></tr></thead>
+        <tbody>
+          <% teacherAssignments.forEach(function (teacher) { %>
+            <tr>
+              <td><%= teacher.name %><% if (!teacher.active) { %> <span class="badge badge-inactive">inactive</span><% } %></td>
+              <td><%= teacher.teachingLevel === 'senior-high' ? 'Senior High' : teacher.teachingLevel === 'junior-high' ? 'Junior High' : 'Not set' %></td>
+              <td><%= teacher.learnerCount %></td>
+              <td><a href="/users?teacher=<%= teacher._id %>">View learners</a></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<section>
+  <div class="section-head">
     <h2>Newest accounts</h2>
     <a href="/users">Manage users</a>
   </div>

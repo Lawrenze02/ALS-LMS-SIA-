@@ -39,6 +39,8 @@
     <% if (currentUser.role === 'learner') { %>
       <dt>Grade level</dt>
       <dd><%= gradeLevel ? 'Grade ' + gradeLevel : 'Not assigned' %></dd>
+      <dt>Assigned adviser</dt>
+      <dd><%= assignedTeacher ? assignedTeacher.name : 'Not assigned' %></dd>
       <% if (gradeLevel >= 11) { %>
         <dt>Senior high strand</dt>
         <dd><%= currentUser.seniorHighStrand || 'Not assigned' %></dd>

@@ -11,5 +11,5 @@
   <p>has successfully completed every lesson and passed every quiz in the course</p>
   <p class="certificate-course"><%= course.title %></p>
   <p class="certificate-date">Completed on <%= formatDate(completedOn) %></p>
-  <% if (course.owner) { %><p class="muted">Course instructor: <%= course.owner.name %></p><% } %>
+  <% if (course.owner) { %><p class="muted">Course content manager: <%= course.owner.name %></p><% } %>
 </section>

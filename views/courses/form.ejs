@@ -70,12 +70,13 @@
 
   <% if (owners.length) { %>
     <div class="field <%= errors.map.owner ? 'has-error' : '' %>">
-      <label for="owner">Owner</label>
+      <label for="owner">Content manager</label>
       <select id="owner" name="owner">
         <% owners.forEach(function (owner) { %>
-          <option value="<%= owner._id %>" <%= values.owner === String(owner._id) ? 'selected' : '' %>><%= owner.name %> (<%= owner.role %>)</option>
+          <option value="<%= owner._id %>" data-owner-role="<%= owner.role %>" data-teaching-level="<%= owner.teachingLevel || '' %>" <%= values.owner === String(owner._id) ? 'selected' : '' %>><%= owner.name %> (<%= owner.role %>)</option>
         <% }); %>
       </select>
+      <p class="hint">This controls who manages the course content. Learner support is based on each learner's assigned adviser.</p>
       <%- include('../partials/field-error', { field: 'owner' }) %>
     </div>
   <% } %>

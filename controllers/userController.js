@@ -1,10 +1,17 @@
 'use strict';
 
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Course = require('../models/Course');
 const CommunityLearningCenter = require('../models/CommunityLearningCenter');
 const { ROLES } = require('../models/User');
-const { GRADE_LEVELS, SHS_STRANDS, SHS_STRAND_VALUES } = require('../utils/subjects');
+const {
+  GRADE_LEVELS,
+  SHS_STRANDS,
+  SHS_STRAND_VALUES,
+  TEACHING_LEVELS,
+  teachingLevelForGrade,
+} = require('../utils/subjects');
 const { generateActivationCode, createLearnerWithActivationCode } = require('../services/activationCodeService');
 const { audit } = require('../services/auditService');
 const asyncHandler = require('../utils/asyncHandler');
@@ -24,7 +31,11 @@ const DUPLICATE_EMAIL = simpleErrors('An account with that email address already
 });
 
 async function loadTeachers() {
-  return User.find({ role: 'teacher', active: true }).select('name email').sort({ name: 1 }).lean();
+  return User.find({
+    role: 'teacher',
+    active: true,
+    teachingLevel: { $in: Object.keys(TEACHING_LEVELS) },
+  }).select('name email teachingLevel').sort({ name: 1 }).lean();
 }
 
 async function loadClcs() {
@@ -36,6 +47,7 @@ function valuesFromBody(body) {
     name: str(body.name, 100).trim(),
     email: str(body.email, 254).trim().toLowerCase(),
     role: ROLES.includes(body.role) ? body.role : 'learner',
+    teachingLevel: Object.prototype.hasOwnProperty.call(TEACHING_LEVELS, body.teachingLevel) ? body.teachingLevel : '',
     active: body.active === 'true',
     assignedTeacher: str(body.assignedTeacher, 24),
     gradeLevel: str(body.gradeLevel, 2),
@@ -53,6 +65,7 @@ function valuesFromUser(user) {
     assignedTeacher: user.assignedTeacher ? String(user.assignedTeacher) : '',
     gradeLevel: user.gradeLevel ? String(user.gradeLevel) : '',
     seniorHighStrand: user.seniorHighStrand || '',
+    teachingLevel: user.teachingLevel || '',
     communityLearningCenter: user.communityLearningCenter ? String(user.communityLearningCenter) : '',
     activationCode: user.activationCode || '',
     activationVerified: user.activationVerified !== false,
@@ -68,6 +81,7 @@ async function adminSafetyErrors(actor, target, change) {
   const isSelf = sameId(actor._id, target._id);
   const newRole = change.role === undefined ? target.role : change.role;
   const newActive = change.active === undefined ? target.active : change.active;
+  const newTeachingLevel = change.teachingLevel === undefined ? target.teachingLevel : change.teachingLevel;
 
   if (isSelf && newRole !== target.role) errors.push('You cannot change your own role.');
   if (isSelf && newActive === false) errors.push('You cannot deactivate your own account.');
@@ -83,6 +97,16 @@ async function adminSafetyErrors(actor, target, change) {
       errors.push(`This user owns ${owned} course(s). Reassign them before changing the role to learner.`);
     }
   }
+  if (target.role === 'teacher' && newRole === 'teacher' && newTeachingLevel !== target.teachingLevel) {
+    const conflictingGrades = GRADE_LEVELS.filter((grade) => teachingLevelForGrade(grade) !== newTeachingLevel);
+    const [learners, courses] = await Promise.all([
+      User.countDocuments({ role: 'learner', assignedTeacher: target._id, gradeLevel: { $in: conflictingGrades } }),
+      Course.countDocuments({ owner: target._id, gradeLevel: { $in: conflictingGrades } }),
+    ]);
+    if (learners || courses) {
+      errors.push(`Reassign ${learners} learner(s) and ${courses} course(s) outside this teaching level before changing it.`);
+    }
+  }
   return errors;
 }
 
@@ -90,7 +114,15 @@ exports.index = asyncHandler(async (req, res) => {
   const filter = {};
   const role = typeof req.query.role === 'string' && ROLES.includes(req.query.role) ? req.query.role : '';
   const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
+  const teacherFilter = typeof req.query.teacher === 'string' ? req.query.teacher : '';
   if (role) filter.role = role;
+  if (teacherFilter === 'unassigned') {
+    filter.role = 'learner';
+    filter.assignedTeacher = null;
+  } else if (mongoose.isValidObjectId(teacherFilter)) {
+    filter.role = 'learner';
+    filter.assignedTeacher = teacherFilter;
+  }
   if (q) {
     const pattern = new RegExp(escapeRegex(q), 'i');
     filter.$or = [{ name: pattern }, { email: pattern }];
@@ -102,7 +134,84 @@ exports.index = asyncHandler(async (req, res) => {
     .limit(500)
     .lean();
 
-  res.render('users/index', { title: 'Users', users, filters: { role, q }, ROLES });
+  const teachers = await User.find({ role: 'teacher' }).select('name').sort({ name: 1 }).lean();
+  res.render('users/index', { title: 'Users', users, filters: { role, q, teacher: teacherFilter }, teachers, ROLES });
+});
+
+exports.assignUnassigned = asyncHandler(async (req, res) => {
+  const [learners, teachers] = await Promise.all([
+    User.find({ role: 'learner', assignedTeacher: null })
+      .select('_id gradeLevel')
+      .sort({ gradeLevel: 1, name: 1 })
+      .lean(),
+    User.find({
+      role: 'teacher',
+      active: true,
+      teachingLevel: { $in: Object.keys(TEACHING_LEVELS) },
+    })
+      .select('_id name teachingLevel')
+      .sort({ name: 1, _id: 1 })
+      .lean(),
+  ]);
+
+  const teachersByLevel = new Map();
+  for (const teacher of teachers) {
+    const levelTeachers = teachersByLevel.get(teacher.teachingLevel) || [];
+    levelTeachers.push(teacher);
+    teachersByLevel.set(teacher.teachingLevel, levelTeachers);
+  }
+
+  const workloads = new Map();
+  await Promise.all(teachers.map(async (teacher) => {
+    const count = await User.countDocuments({ role: 'learner', assignedTeacher: teacher._id });
+    workloads.set(String(teacher._id), count);
+  }));
+
+  const assignments = new Map();
+  for (const learner of learners) {
+    const level = teachingLevelForGrade(learner.gradeLevel);
+    const candidates = teachersByLevel.get(level) || [];
+    if (!candidates.length) continue;
+
+    const adviser = candidates.reduce((leastLoaded, candidate) =>
+      workloads.get(String(candidate._id)) < workloads.get(String(leastLoaded._id))
+        ? candidate
+        : leastLoaded
+    );
+    const key = String(adviser._id);
+    const assignedLearners = assignments.get(key) || [];
+    assignedLearners.push(learner._id);
+    assignments.set(key, assignedLearners);
+    workloads.set(key, workloads.get(key) + 1);
+  }
+
+  let assignedCount = 0;
+  await Promise.all([...assignments.entries()].map(async ([teacherId, learnerIds]) => {
+    const teacher = teachers.find((candidate) => String(candidate._id) === teacherId);
+    const gradeLevels = GRADE_LEVELS.filter((grade) => teachingLevelForGrade(grade) === teacher.teachingLevel);
+    const result = await User.updateMany(
+      { _id: { $in: learnerIds }, role: 'learner', assignedTeacher: null, gradeLevel: { $in: gradeLevels } },
+      { $set: { assignedTeacher: teacher._id } }
+    );
+    assignedCount += result.modifiedCount;
+  }));
+
+  if (assignedCount) {
+    await audit(req, 'user.assign_unassigned_advisers', {
+      targetType: 'User',
+      detail: `Assigned advisers to ${assignedCount} previously unassigned learner(s).`,
+    });
+    req.flash('success', `Assigned advisers to ${assignedCount} learner(s), matching each learner to an active teacher for their school level.`);
+  }
+
+  const remainingCount = learners.length - assignedCount;
+  if (remainingCount) {
+    req.flash('error', `${remainingCount} learner(s) remain unassigned because no eligible active teacher was available or their record changed. Review the unassigned learner list.`);
+  } else if (!assignedCount) {
+    req.flash('success', 'No unassigned learners were found.');
+  }
+
+  return res.redirect('/users?teacher=unassigned');
 });
 
 exports.newForm = asyncHandler(async (req, res) => {
@@ -111,8 +220,9 @@ exports.newForm = asyncHandler(async (req, res) => {
     isEdit: false,
     targetUser: null,
     teachers: await loadTeachers(),
-    values: { name: '', email: '', role: 'learner', active: true, assignedTeacher: '', gradeLevel: '', communityLearningCenter: '', activationVerified: true },
+    values: { name: '', email: '', role: 'learner', active: true, assignedTeacher: '', gradeLevel: '', seniorHighStrand: '', teachingLevel: '', communityLearningCenter: '', activationVerified: true },
     gradeLevels: GRADE_LEVELS,
+    teachingLevels: TEACHING_LEVELS,
     shsStrands: SHS_STRANDS,
     shsStrandValues: SHS_STRAND_VALUES.filter((strand) => strand !== 'ALL'),
     ROLES,
@@ -132,6 +242,7 @@ exports.create = asyncHandler(async (req, res) => {
       errors,
       values,
       gradeLevels: GRADE_LEVELS,
+      teachingLevels: TEACHING_LEVELS,
       shsStrands: SHS_STRANDS,
       shsStrandValues: SHS_STRAND_VALUES.filter((strand) => strand !== 'ALL'),
       ROLES,
@@ -150,6 +261,7 @@ exports.create = asyncHandler(async (req, res) => {
       email: values.email,
       passwordHash: await User.hashPassword(req.body.password),
       role: values.role,
+      teachingLevel: values.role === 'teacher' ? values.teachingLevel : '',
       gradeLevel: values.role === 'learner' ? Number(values.gradeLevel) : null,
       seniorHighStrand: values.role === 'learner' && Number(values.gradeLevel) >= 11 ? values.seniorHighStrand : '',
       active: values.active,
@@ -182,6 +294,7 @@ exports.editForm = asyncHandler(async (req, res) => {
     teachers: await loadTeachers(),
     values: valuesFromUser(target),
     gradeLevels: GRADE_LEVELS,
+    teachingLevels: TEACHING_LEVELS,
     shsStrands: SHS_STRANDS,
     shsStrandValues: SHS_STRAND_VALUES.filter((strand) => strand !== 'ALL'),
     ROLES,
@@ -204,6 +317,7 @@ exports.update = asyncHandler(async (req, res) => {
       errors,
       values,
       gradeLevels: GRADE_LEVELS,
+      teachingLevels: TEACHING_LEVELS,
       shsStrands: SHS_STRANDS,
       shsStrandValues: SHS_STRAND_VALUES.filter((strand) => strand !== 'ALL'),
       ROLES,
@@ -217,7 +331,11 @@ exports.update = asyncHandler(async (req, res) => {
     if (!clc) return fail(400, { map: { communityLearningCenter: 'Choose an active Community Learning Center.' }, list: ['Choose an active Community Learning Center.'], any: true });
   }
 
-  const safety = await adminSafetyErrors(req.user, target, { role: values.role, active: values.active });
+  const safety = await adminSafetyErrors(req.user, target, {
+    role: values.role,
+    active: values.active,
+    teachingLevel: values.teachingLevel,
+  });
   if (safety.length) return fail(400, simpleErrors(safety));
 
   const wasLearner = target.role === 'learner';
@@ -225,6 +343,7 @@ exports.update = asyncHandler(async (req, res) => {
   target.name = values.name;
   target.email = values.email;
   target.role = values.role;
+  target.teachingLevel = values.role === 'teacher' ? values.teachingLevel : '';
   target.gradeLevel = values.role === 'learner' ? Number(values.gradeLevel) : null;
   target.seniorHighStrand = values.role === 'learner' && Number(values.gradeLevel) >= 11
     ? values.seniorHighStrand

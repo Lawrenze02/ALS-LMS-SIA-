@@ -21,6 +21,7 @@ const {
   getSubjectsForGradeAndStrand,
   isSubjectForGradeAndStrand,
   getSubjectMetadata,
+  teacherCanTeachGrade,
 } = require('../utils/subjects');
 const asyncHandler = require('../utils/asyncHandler');
 const { notFound } = require('../utils/httpError');
@@ -41,9 +42,13 @@ const escapeRegex = require('../utils/escapeRegex');
 /** Active teachers and admins an administrator may assign as course owner. */
 async function loadOwnerChoices() {
   return User.find({ role: { $in: ['teacher', 'admin'] }, active: true })
-    .select('name role')
+    .select('name role teachingLevel')
     .sort({ name: 1 })
     .lean();
+}
+
+function ownerCanManageGrade(owner, gradeLevel) {
+  return owner.role === 'admin' || teacherCanTeachGrade(owner, gradeLevel);
 }
 
 async function loadClcs() {
@@ -82,7 +87,9 @@ async function renderForm(req, res, { status = 200, course = null, values, error
     course,
     values,
     statuses: COURSE_STATUSES,
-    gradeLevels: GRADE_LEVELS,
+    gradeLevels: isAdmin
+      ? GRADE_LEVELS
+      : GRADE_LEVELS.filter((grade) => teacherCanTeachGrade(req.user, grade)),
     subjectOptions,
     shsStrands: SHS_STRANDS,
     owners: isAdmin ? await loadOwnerChoices() : [],
@@ -141,6 +148,9 @@ exports.index = asyncHandler(async (req, res) => {
   if (q) filter = { ...filter, title: { $regex: escapeRegex(q), $options: 'i' } };
 
   const courses = await Course.find(filter).populate('owner', 'name').sort({ title: 1 }).lean();
+  const adviser = isLearner && user.assignedTeacher
+    ? await User.findById(user.assignedTeacher).select('name').lean()
+    : null;
   for (const course of courses) {
     const metadata = getSubjectMetadata(course.gradeLevel, course.subject, course.seniorHighStrand);
     if (!course.subjectCode && metadata) course.subjectCode = metadata.code;
@@ -167,6 +177,7 @@ exports.index = asyncHandler(async (req, res) => {
   res.render('courses/index', {
     title: isLearner ? 'Courses' : user.role === 'teacher' ? 'My courses' : 'All courses',
     courses,
+    adviser,
     lessonCounts,
     quizCounts,
     progress,
@@ -336,9 +347,10 @@ exports.create = asyncHandler(async (req, res) => {
   }
 
   let ownerId = req.user._id;
+  let owner = req.user;
   if (req.user.role === 'admin' && values.owner) {
-    const owner = await User.findOne({ _id: values.owner, role: { $in: ['teacher', 'admin'] }, active: true })
-      .select('_id')
+    owner = await User.findOne({ _id: values.owner, role: { $in: ['teacher', 'admin'] }, active: true })
+      .select('_id role teachingLevel')
       .lean();
     if (!owner) {
       return renderForm(req, res, {
@@ -348,6 +360,17 @@ exports.create = asyncHandler(async (req, res) => {
       });
     }
     ownerId = owner._id;
+  }
+  if (!ownerCanManageGrade(owner, values.gradeLevel)) {
+    return renderForm(req, res, {
+      status: 400,
+      values,
+      errors: {
+        map: { gradeLevel: 'Teachers can only manage courses for their assigned school level.' },
+        list: ['Teachers can only manage courses for their assigned school level.'],
+        any: true,
+      },
+    });
   }
 
   try {
@@ -408,20 +431,33 @@ exports.update = asyncHandler(async (req, res) => {
     });
   }
 
-  if (req.user.role === 'admin' && values.owner && values.owner !== idOf(course.owner)) {
-    const owner = await User.findOne({ _id: values.owner, role: { $in: ['teacher', 'admin'] }, active: true })
-      .select('_id')
-      .lean();
-    if (!owner) {
-      return renderForm(req, res, {
-        status: 400,
-        course,
-        values,
-        errors: { map: { owner: 'Choose an active teacher or administrator.' }, list: ['Choose an active teacher or administrator.'], any: true },
-      });
-    }
-    course.owner = owner._id;
+  const ownerId = req.user.role === 'admin' ? values.owner : idOf(course.owner);
+  const owner = req.user.role === 'admin'
+    ? await User.findOne({ _id: ownerId, role: { $in: ['teacher', 'admin'] }, active: true })
+      .select('_id role teachingLevel')
+      .lean()
+    : req.user;
+  if (!owner) {
+    return renderForm(req, res, {
+      status: 400,
+      course,
+      values,
+      errors: { map: { owner: 'Choose an active teacher or administrator.' }, list: ['Choose an active teacher or administrator.'], any: true },
+    });
   }
+  if (!ownerCanManageGrade(owner, values.gradeLevel)) {
+    return renderForm(req, res, {
+      status: 400,
+      course,
+      values,
+      errors: {
+        map: { gradeLevel: 'Teachers can only manage courses for their assigned school level.' },
+        list: ['Teachers can only manage courses for their assigned school level.'],
+        any: true,
+      },
+    });
+  }
+  if (req.user.role === 'admin') course.owner = owner._id;
 
   course.title = values.title;
   course.description = values.description;

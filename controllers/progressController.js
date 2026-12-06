@@ -7,7 +7,13 @@ const Progress = require('../models/Progress');
 const Quiz = require('../models/Quiz');
 const QuizAttempt = require('../models/QuizAttempt');
 const Enrollment = require('../models/Enrollment');
-const { GRADE_LEVELS, SHS_STRANDS, SHS_STRAND_VALUES } = require('../utils/subjects');
+const Assignment = require('../models/Assignment');
+const {
+  GRADE_LEVELS,
+  SHS_STRANDS,
+  SHS_STRAND_VALUES,
+  teachingLevelForGrade,
+} = require('../utils/subjects');
 const asyncHandler = require('../utils/asyncHandler');
 const { notFound, forbidden } = require('../utils/httpError');
 const { str } = require('../utils/validation');
@@ -34,6 +40,14 @@ async function buildLearnerProgress(learnerId) {
     ...(strandFilter ? { $and: [strandFilter] } : {}),
   }).sort({ title: 1 }).lean();
   const courseIds = courses.map((course) => course._id);
+  const assignments = await Assignment.find({ course: { $in: courseIds }, status: 'published' })
+    .select('_id title course')
+    .sort({ createdAt: -1 })
+    .lean();
+  const assignmentsByCourse = new Map(courseIds.map((id) => [String(id), []]));
+  for (const assignment of assignments) {
+    assignmentsByCourse.get(String(assignment.course)).push(assignment);
+  }
   const lessons = await Lesson.find({ course: { $in: courseIds }, status: 'published' })
     .sort({ order: 1, createdAt: 1 })
     .select('title course')
@@ -51,7 +65,14 @@ async function buildLearnerProgress(learnerId) {
   for (const lesson of lessons) lessonsByCourse.get(String(lesson.course)).push(lesson);
 
   const progress = await courseProgressForLearner(learnerId, courseIds);
-  return { courses, lessonsByCourse, completed, progress, overall: overallFromProgress(progress) };
+  return {
+    courses,
+    lessonsByCourse,
+    assignmentsByCourse,
+    completed,
+    progress,
+    overall: overallFromProgress(progress),
+  };
 }
 
 /** Learners see their own progress; staff are sent to the learner overview. */
@@ -133,6 +154,14 @@ exports.updateLearnerGrade = asyncHandler(async (req, res) => {
   ) {
     req.flash('error', 'Choose a strand for Grade 11 or Grade 12.');
     return res.redirect(`/progress/learners/${learner._id}`);
+  }
+
+  if (learner.assignedTeacher) {
+    const teacher = await User.findById(learner.assignedTeacher).select('teachingLevel').lean();
+    if (teacher && teacher.teachingLevel && teacher.teachingLevel !== teachingLevelForGrade(gradeLevel)) {
+      req.flash('error', 'Reassign this learner to a teacher for the new school level before changing the grade.');
+      return res.redirect(`/progress/learners/${learner._id}`);
+    }
   }
 
   learner.gradeLevel = gradeLevel;

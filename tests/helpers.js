@@ -81,6 +81,7 @@ async function createUser(fields) {
   const { password, ...rest } = fields;
   return User.create({
     ...rest,
+    teachingLevel: rest.role === 'teacher' ? rest.teachingLevel || 'junior-high' : rest.teachingLevel,
     gradeLevel: rest.role === 'learner' && rest.gradeLevel === undefined ? 7 : rest.gradeLevel,
     passwordHash: await User.hashPassword(password),
   });

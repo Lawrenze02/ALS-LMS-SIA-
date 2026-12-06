@@ -1,8 +1,14 @@
 <%- include('../partials/page-header', {
   heading: 'Users',
-  subtitle: 'Create accounts, change roles, assign learners to teachers and deactivate access.',
+  subtitle: 'Create accounts, assign an adviser to each learner, and manage account access.',
   actions: [{ href: '/users/new', label: 'New user' }]
 }) %>
+
+<form method="post" action="/users/assign-unassigned" class="card" data-confirm="Assign advisers to all currently unassigned learners using active teachers for their school levels? Existing adviser assignments will not change.">
+  <%- include('../partials/csrf') %>
+  <p>Automatically match unassigned learners with active teachers for their school level. Existing assignments are left unchanged.</p>
+  <button type="submit" class="btn btn-secondary">Assign advisers to unassigned learners</button>
+</form>
 
 <form method="get" action="/users" class="filter-bar card" role="search">
   <div class="field">
@@ -18,6 +24,16 @@
       <% }); %>
     </select>
   </div>
+  <div class="field">
+    <label for="teacher">Adviser assignment</label>
+    <select id="teacher" name="teacher">
+      <option value="">All learners</option>
+      <option value="unassigned" <%= filters.teacher === 'unassigned' ? 'selected' : '' %>>No adviser assigned</option>
+      <% teachers.forEach(function (teacher) { %>
+        <option value="<%= teacher._id %>" <%= filters.teacher === String(teacher._id) ? 'selected' : '' %>><%= teacher.name %></option>
+      <% }); %>
+    </select>
+  </div>
   <div class="field field-actions">
     <button type="submit" class="btn btn-secondary">Filter</button>
     <a class="btn btn-ghost" href="/users">Reset</a>
@@ -30,7 +46,7 @@
   <div class="table-wrap">
     <table class="table">
       <thead>
-        <tr><th>Name</th><th>Email</th><th>Role</th><th>Grade</th><th>Activation</th><th>Assigned teacher</th><th>Status</th><th>Actions</th></tr>
+        <tr><th>Name</th><th>Email</th><th>Role</th><th>Grade / teaching level</th><th>Activation</th><th>Assigned adviser</th><th>Status</th><th>Actions</th></tr>
       </thead>
       <tbody>
         <% users.forEach(function (user) { %>
@@ -38,7 +54,7 @@
             <td><%= user.name %><% if (sameId(user._id, currentUser._id)) { %> <span class="muted">(you)</span><% } %></td>
             <td><%= user.email %></td>
             <td><span class="badge badge-role-<%= user.role %>"><%= user.role %></span></td>
-            <td><%= user.role === 'learner' && user.gradeLevel ? 'Grade ' + user.gradeLevel : '—' %></td>
+            <td><%= user.role === 'learner' && user.gradeLevel ? 'Grade ' + user.gradeLevel : user.role === 'teacher' ? (user.teachingLevel === 'senior-high' ? 'Senior High' : user.teachingLevel === 'junior-high' ? 'Junior High' : 'Set teaching level') : '—' %></td>
             <td>
               <% if (user.role !== 'learner') { %>—<% } else { %>
                 <%- include('../partials/activation-code', { user, compact: true }) %>
@@ -47,7 +63,7 @@
             <td><%= user.assignedTeacher ? user.assignedTeacher.name : '—' %></td>
             <td><%- include('../partials/status-badge', { status: user.active ? 'active' : 'inactive' }) %></td>
             <td class="row-actions">
-              <a href="/users/<%= user._id %>/edit">Edit</a>
+              <a href="/users/<%= user._id %>/edit"><%= user.role === 'learner' && !user.assignedTeacher ? 'Assign adviser' : 'Edit' %></a>
               <% if (!sameId(user._id, currentUser._id)) { %>
                 <form method="post" action="/users/<%= user._id %>/toggle-active" class="inline-form"
                       data-confirm="<%= user.active ? 'Deactivate ' + user.name + '? They will be signed out and unable to sign in.' : 'Activate ' + user.name + '?' %>">

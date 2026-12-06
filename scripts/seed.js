@@ -43,6 +43,9 @@ const {
 const DEFAULT_DEMO_PASSWORD = 'DemoPass123';
 
 const DOMAIN = 'demo.learnhub.test';
+const TEACHER_KEYS = Object.freeze([
+  'teacher', 'teacher2', 'teacher3', 'teacher4', 'teacher5', 'teacher6', 'teacher7', 'teacher8', 'teacher9',
+]);
 const SAMPLE_LEARNER_FIRST_NAMES = Object.freeze([
   'Ariana', 'Bea', 'Camille', 'Daniel', 'Ella', 'Francis', 'Gabriel', 'Hannah', 'Isaiah', 'Jasmine',
   'Kai', 'Lara', 'Miguel', 'Naomi', 'Oliver', 'Paolo', 'Quinn', 'Rafael', 'Sofia', 'Tomas',
@@ -58,25 +61,32 @@ function demoUsers() {
   const pw = (name) => process.env[name] || DEFAULT_DEMO_PASSWORD;
   const examples = [
     { key: 'admin', name: 'Demo Administrator', email: `admin@${DOMAIN}`, role: 'admin', password: pw('SEED_ADMIN_PASSWORD') },
-    { key: 'teacher', name: 'Demo Teacher', email: `teacher@${DOMAIN}`, role: 'teacher', password: pw('SEED_TEACHER_PASSWORD') },
-    { key: 'teacher2', name: 'Demo Teacher Two', email: `teacher2@${DOMAIN}`, role: 'teacher', password: pw('SEED_TEACHER_PASSWORD') },
-    { key: 'teacher3', name: 'Demo Teacher Three', email: `teacher3@${DOMAIN}`, role: 'teacher', password: pw('SEED_TEACHER_PASSWORD') },
+    { key: 'teacher', name: 'Maria Santos', email: `teacher@${DOMAIN}`, role: 'teacher', teachingLevel: 'senior-high', password: pw('SEED_TEACHER_PASSWORD') },
+    { key: 'teacher2', name: 'Jose Reyes', email: `teacher2@${DOMAIN}`, role: 'teacher', teachingLevel: 'senior-high', password: pw('SEED_TEACHER_PASSWORD') },
+    { key: 'teacher3', name: 'Ana Cruz', email: `teacher3@${DOMAIN}`, role: 'teacher', teachingLevel: 'senior-high', password: pw('SEED_TEACHER_PASSWORD') },
+    { key: 'teacher4', name: 'Lourdes Dela Cruz', email: `teacher4@${DOMAIN}`, role: 'teacher', teachingLevel: 'junior-high', password: pw('SEED_TEACHER_PASSWORD') },
+    { key: 'teacher5', name: 'Ramon Garcia', email: `teacher5@${DOMAIN}`, role: 'teacher', teachingLevel: 'junior-high', password: pw('SEED_TEACHER_PASSWORD') },
+    { key: 'teacher6', name: 'Patricia Mendoza', email: `teacher6@${DOMAIN}`, role: 'teacher', teachingLevel: 'junior-high', password: pw('SEED_TEACHER_PASSWORD') },
+    { key: 'teacher7', name: 'Emmanuel Bautista', email: `teacher7@${DOMAIN}`, role: 'teacher', teachingLevel: 'senior-high', password: pw('SEED_TEACHER_PASSWORD') },
+    { key: 'teacher8', name: 'Teresa Villanueva', email: `teacher8@${DOMAIN}`, role: 'teacher', teachingLevel: 'senior-high', password: pw('SEED_TEACHER_PASSWORD') },
+    { key: 'teacher9', name: 'Andres Flores', email: `teacher9@${DOMAIN}`, role: 'teacher', teachingLevel: 'senior-high', password: pw('SEED_TEACHER_PASSWORD') },
     { key: 'learner', name: 'Arianne Santos', email: `learner@${DOMAIN}`, role: 'learner', gradeLevel: 11, seniorHighStrand: 'STEM', password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher' },
     { key: 'learner2', name: 'Miguel Reyes', email: `learner2@${DOMAIN}`, role: 'learner', gradeLevel: 11, seniorHighStrand: 'STEM', password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher' },
     { key: 'learner3', name: 'Sofia Cruz', email: `learner3@${DOMAIN}`, role: 'learner', gradeLevel: 12, seniorHighStrand: 'STEM', password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher2' },
-    { key: 'learner7', name: 'Gabriel Mendoza', email: `learner7@${DOMAIN}`, role: 'learner', gradeLevel: 7, password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher' },
-    { key: 'learner8', name: 'Hannah Garcia', email: `learner8@${DOMAIN}`, role: 'learner', gradeLevel: 8, password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher2' },
-    { key: 'learner9', name: 'Daniel Bautista', email: `learner9@${DOMAIN}`, role: 'learner', gradeLevel: 9, password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher' },
-    { key: 'learner10', name: 'Naomi Villanueva', email: `learner10@${DOMAIN}`, role: 'learner', gradeLevel: 10, password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher2' },
+    { key: 'learner7', name: 'Gabriel Mendoza', email: `learner7@${DOMAIN}`, role: 'learner', gradeLevel: 7, password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher4' },
+    { key: 'learner8', name: 'Hannah Garcia', email: `learner8@${DOMAIN}`, role: 'learner', gradeLevel: 8, password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher5' },
+    { key: 'learner9', name: 'Daniel Bautista', email: `learner9@${DOMAIN}`, role: 'learner', gradeLevel: 9, password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher6' },
+    { key: 'learner10', name: 'Naomi Villanueva', email: `learner10@${DOMAIN}`, role: 'learner', gradeLevel: 10, password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher4' },
     { key: 'learnerAbm', name: 'Rafael Torres', email: `learner-abm@${DOMAIN}`, role: 'learner', gradeLevel: 11, seniorHighStrand: 'ABM', password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher3' },
-    { key: 'learnerHumss', name: 'Camille Ramos', email: `learner-humss@${DOMAIN}`, role: 'learner', gradeLevel: 11, seniorHighStrand: 'HUMSS', password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher3' },
-    { key: 'learnerTvl', name: 'Francis Navarro', email: `learner-tvl@${DOMAIN}`, role: 'learner', gradeLevel: 11, seniorHighStrand: 'TVL', password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher3' },
+    { key: 'learnerHumss', name: 'Camille Ramos', email: `learner-humss@${DOMAIN}`, role: 'learner', gradeLevel: 11, seniorHighStrand: 'HUMSS', password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher7' },
+    { key: 'learnerTvl', name: 'Francis Navarro', email: `learner-tvl@${DOMAIN}`, role: 'learner', gradeLevel: 11, seniorHighStrand: 'TVL', password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher8' },
     { key: 'learnerGas', name: 'Jasmine Flores', email: `learner-gas@${DOMAIN}`, role: 'learner', gradeLevel: 12, seniorHighStrand: 'GAS', password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher2' },
-    { key: 'learnerArts', name: 'Kai Castillo', email: `learner-arts@${DOMAIN}`, role: 'learner', gradeLevel: 12, seniorHighStrand: 'ARTS_DESIGN', password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher3' },
-    { key: 'learnerSports', name: 'Paolo Rivera', email: `learner-sports@${DOMAIN}`, role: 'learner', gradeLevel: 12, seniorHighStrand: 'SPORTS', password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher3' },
+    { key: 'learnerArts', name: 'Kai Castillo', email: `learner-arts@${DOMAIN}`, role: 'learner', gradeLevel: 12, seniorHighStrand: 'ARTS_DESIGN', password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher8' },
+    { key: 'learnerSports', name: 'Paolo Rivera', email: `learner-sports@${DOMAIN}`, role: 'learner', gradeLevel: 12, seniorHighStrand: 'SPORTS', password: pw('SEED_LEARNER_PASSWORD'), teacher: 'teacher9' },
   ];
   const sampleStrands = ['STEM', 'ABM', 'HUMSS', 'TVL', 'GAS', 'ARTS_DESIGN', 'SPORTS'];
-  const teachers = ['teacher', 'teacher2', 'teacher3'];
+  const juniorHighTeachers = ['teacher4', 'teacher5', 'teacher6'];
+  const seniorHighTeachers = ['teacher', 'teacher2', 'teacher3', 'teacher7', 'teacher8', 'teacher9'];
   const sampleLearners = Array.from({ length: 120 }, (_, index) => {
     const number = String(index + 1).padStart(3, '0');
     const gradeLevel = GRADE_LEVELS[index % GRADE_LEVELS.length];
@@ -88,7 +98,7 @@ function demoUsers() {
       gradeLevel,
       seniorHighStrand: gradeLevel >= 11 ? sampleStrands[Math.floor(index / GRADE_LEVELS.length) % sampleStrands.length] : '',
       password: pw('SEED_LEARNER_PASSWORD'),
-      teacher: teachers[index % teachers.length],
+      teacher: (gradeLevel >= 11 ? seniorHighTeachers : juniorHighTeachers)[index % (gradeLevel >= 11 ? seniorHighTeachers : juniorHighTeachers).length],
     };
   });
   return [...examples, ...sampleLearners];
@@ -423,7 +433,7 @@ function catalogCourseFor(gradeLevel, subject, seniorHighStrand = '') {
     subjectCode: metadata.code,
     learningStrand: metadata.learningStrand,
     status: 'published',
-    teacher: gradeLevel % 2 === 0 ? 'teacher2' : seniorHighStrand === 'ABM' || seniorHighStrand === 'TVL' ? 'teacher3' : 'teacher',
+    teacher: catalogTeacherFor(gradeLevel, subject, seniorHighStrand),
     lessons,
     quizzes: [
       {
@@ -441,9 +451,18 @@ function catalogCourseFor(gradeLevel, subject, seniorHighStrand = '') {
   };
 }
 
+function catalogTeacherFor(gradeLevel, subject, seniorHighStrand) {
+  const teachers = gradeLevel < 11
+    ? ['teacher4', 'teacher5', 'teacher6']
+    : ['teacher', 'teacher2', 'teacher3', 'teacher7', 'teacher8', 'teacher9'];
+  const subjectIndex = SUBJECTS_BY_GRADE[gradeLevel].indexOf(subject);
+  const strandIndex = SHS_STRAND_VALUES.indexOf(seniorHighStrand);
+  return teachers[(Math.max(subjectIndex, 0) + gradeLevel + Math.max(strandIndex, 0)) % teachers.length];
+}
+
 async function seedCatalogCourses(users) {
   let created = 0;
-  const demoTeacherIds = ['teacher', 'teacher2', 'teacher3']
+  const demoTeacherIds = TEACHER_KEYS
     .map((key) => users[key] && users[key]._id)
     .filter(Boolean);
   for (const gradeLevel of GRADE_LEVELS) {
@@ -527,6 +546,7 @@ async function seedCatalogCourses(users) {
         created++;
       }
       course.title = courseDef.title;
+      course.owner = users[courseDef.teacher]._id;
       course.seniorHighStrand = strand;
       course.subjectCode = courseDef.subjectCode;
       course.learningStrand = courseDef.learningStrand;
@@ -734,6 +754,22 @@ async function ensureDemoUsers() {
           user.seniorHighStrand = def.seniorHighStrand || '';
           changed = true;
         }
+        const assignedTeacher = def.teacher ? users[def.teacher]._id : null;
+        if (String(user.assignedTeacher || '') !== String(assignedTeacher || '')) {
+          user.assignedTeacher = assignedTeacher;
+          changed = true;
+        }
+        if (changed) await user.save();
+      } else if (def.role === 'teacher') {
+        let changed = false;
+        if (user.name !== def.name) {
+          user.name = def.name;
+          changed = true;
+        }
+        if (user.teachingLevel !== def.teachingLevel) {
+          user.teachingLevel = def.teachingLevel;
+          changed = true;
+        }
         if (changed) await user.save();
       }
       users[def.key] = user;
@@ -744,6 +780,7 @@ async function ensureDemoUsers() {
       name: def.name,
       email: def.email,
       role: def.role,
+      teachingLevel: def.role === 'teacher' ? def.teachingLevel : '',
       gradeLevel: def.role === 'learner' ? def.gradeLevel : null,
       seniorHighStrand: def.role === 'learner' ? def.seniorHighStrand || '' : '',
       passwordHash: await User.hashPassword(def.password),

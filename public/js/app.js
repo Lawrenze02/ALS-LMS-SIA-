@@ -57,19 +57,40 @@
   // User form: only learners can have an assigned teacher.
   var roleSelect = document.querySelector('[data-role-select]');
   var learnerOnly = document.querySelectorAll('[data-learner-only]');
+  var teacherOnly = document.querySelectorAll('[data-teacher-only]');
   var userGrade = document.querySelector('[data-user-grade]');
   var userStrand = document.querySelector('[data-user-strand]');
   var userStrandField = document.querySelector('[data-user-strand-field]');
-  if (roleSelect && learnerOnly.length) {
+  var assignedTeacher = document.querySelector('#assignedTeacher');
+  var teachingLevelSelect = document.querySelector('[data-teaching-level]');
+  if (roleSelect && (learnerOnly.length || teacherOnly.length)) {
     var sync = function () {
       learnerOnly.forEach(function (field) {
         field.hidden = roleSelect.value !== 'learner';
       });
+      teacherOnly.forEach(function (field) {
+        field.hidden = roleSelect.value !== 'teacher';
+      });
+      if (teachingLevelSelect) {
+        teachingLevelSelect.required = roleSelect.value === 'teacher';
+        if (roleSelect.value !== 'teacher') teachingLevelSelect.value = '';
+      }
       if (userStrandField && userGrade && userStrand) {
         var needsStrand = roleSelect.value === 'learner' && ['11', '12'].indexOf(userGrade.value) !== -1;
         userStrandField.hidden = !needsStrand;
         userStrand.required = needsStrand;
         if (!needsStrand) userStrand.value = '';
+      }
+      if (assignedTeacher && userGrade) {
+        var learnerLevel = ['11', '12'].indexOf(userGrade.value) !== -1 ? 'senior-high' : 'junior-high';
+        Array.prototype.forEach.call(assignedTeacher.options, function (option) {
+          if (!option.value) return;
+          var available = option.getAttribute('data-teaching-level') === learnerLevel;
+          option.hidden = !available;
+          option.disabled = !available;
+        });
+        var selectedOption = assignedTeacher.options[assignedTeacher.selectedIndex];
+        if (selectedOption && selectedOption.value && selectedOption.disabled) assignedTeacher.value = '';
       }
     };
     roleSelect.addEventListener('change', sync);
@@ -111,6 +132,7 @@
   var courseGrade = document.querySelector('[data-course-grade]');
   var courseSubject = document.querySelector('[data-course-subject]');
   if (courseGrade && courseSubject) {
+    var courseOwner = document.querySelector('#owner');
     var courseStrand = document.querySelector('[data-course-strand-select]');
     var courseStrandField = document.querySelector('[data-course-strand-field]');
     var syncSubjects = function () {
@@ -135,8 +157,25 @@
       if (selectedIndex === -1) courseSubject.value = '';
       else courseSubject.selectedIndex = selectedIndex;
     };
+    var syncOwner = function () {
+      if (!courseOwner) return;
+      var level = ['11', '12'].indexOf(courseGrade.value) !== -1 ? 'senior-high' : 'junior-high';
+      var firstAvailable = null;
+      Array.prototype.forEach.call(courseOwner.options, function (option) {
+        if (!option.value) return;
+        var available = option.getAttribute('data-owner-role') === 'admin' ||
+          option.getAttribute('data-teaching-level') === level;
+        option.hidden = !available;
+        option.disabled = !available;
+        if (available && !firstAvailable) firstAvailable = option;
+      });
+      var selected = courseOwner.options[courseOwner.selectedIndex];
+      if (selected && selected.disabled && firstAvailable) courseOwner.value = firstAvailable.value;
+    };
     courseGrade.addEventListener('change', syncSubjects);
+    courseGrade.addEventListener('change', syncOwner);
     if (courseStrand) courseStrand.addEventListener('change', syncSubjects);
     syncSubjects();
+    syncOwner();
   }
 })();

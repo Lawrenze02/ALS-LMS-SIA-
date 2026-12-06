@@ -1,6 +1,6 @@
 <%- include('../partials/page-header', {
   heading: course.title,
-  subtitle: manage ? 'Owner: ' + (course.owner ? course.owner.name : 'unknown') : '',
+  subtitle: manage ? 'Content manager: ' + (course.owner ? course.owner.name : 'unknown') : '',
   backHref: '/courses',
   backLabel: 'Courses',
   actions: manage ? [

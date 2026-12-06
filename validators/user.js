@@ -2,10 +2,17 @@
 
 const { body } = require('express-validator');
 const { ROLES } = require('../models/User');
-const { GRADE_LEVELS, SHS_STRAND_VALUES } = require('../utils/subjects');
+const {
+  GRADE_LEVELS,
+  SHS_STRAND_VALUES,
+  TEACHING_LEVELS,
+} = require('../utils/subjects');
 const { name, email, newPassword } = require('./auth');
 
 const role = body('role').isIn(ROLES).withMessage('Choose a valid role.');
+const teachingLevel = body('teachingLevel')
+  .custom((level, { req }) => req.body.role !== 'teacher' || Object.prototype.hasOwnProperty.call(TEACHING_LEVELS, level))
+  .withMessage('Choose a teaching level for teacher accounts.');
 
 const assignedTeacher = body('assignedTeacher')
   .optional({ values: 'falsy' })
@@ -30,7 +37,7 @@ const seniorHighStrand = body('seniorHighStrand')
   })
   .withMessage('Choose a strand for Grade 11 or Grade 12.');
 
-const create = [name, email, newPassword('password'), role, gradeLevel, seniorHighStrand, assignedTeacher, communityLearningCenter];
+const create = [name, email, newPassword('password'), role, teachingLevel, gradeLevel, seniorHighStrand, assignedTeacher, communityLearningCenter];
 
 // On edit the password is optional; leaving it blank keeps the current one.
 const update = [
@@ -42,6 +49,7 @@ const update = [
     .matches(/[A-Za-z]/).withMessage('Password must include at least one letter.').bail()
     .matches(/\d/).withMessage('Password must include at least one number.'),
   role,
+  teachingLevel,
   gradeLevel,
   seniorHighStrand,
   assignedTeacher,

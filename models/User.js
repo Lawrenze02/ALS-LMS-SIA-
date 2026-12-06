@@ -3,7 +3,12 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const config = require('../config');
-const { GRADE_LEVELS, SHS_STRAND_VALUES } = require('../utils/subjects');
+const {
+  GRADE_LEVELS,
+  SHS_STRAND_VALUES,
+  TEACHING_LEVELS,
+  teachingLevelForGrade,
+} = require('../utils/subjects');
 
 const { Schema } = mongoose;
 
@@ -40,6 +45,11 @@ const userSchema = new Schema(
       required: [true, 'Role is required.'],
       default: 'learner',
     },
+    teachingLevel: {
+      type: String,
+      enum: { values: ['', ...Object.keys(TEACHING_LEVELS)], message: 'Choose a valid teaching level.' },
+      default: '',
+    },
     gradeLevel: {
       type: Number,
       required: function gradeRequiredForLearner() {
@@ -59,7 +69,7 @@ const userSchema = new Schema(
       default: '',
       maxlength: [500, 'Profile picture URL is too long.'],
     },
-    // Only meaningful for learners: the teacher who can view their results.
+    // One adviser per learner, responsible for the learner across enrolled subjects.
     assignedTeacher: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     communityLearningCenter: { type: Schema.Types.ObjectId, ref: 'CommunityLearningCenter', default: null },
     activationCode: {
@@ -90,15 +100,19 @@ userSchema.pre('validate', async function enforceAssignment() {
     this.assignedTeacher = null;
     this.gradeLevel = null;
     this.seniorHighStrand = '';
+    if (this.role !== 'teacher') this.teachingLevel = '';
     return;
   }
+  this.teachingLevel = '';
   if (this.assignedTeacher) {
     const teacher = await this.constructor
       .findOne({ _id: this.assignedTeacher, role: 'teacher' })
-      .select('_id')
+      .select('_id teachingLevel')
       .lean();
     if (!teacher) {
       this.invalidate('assignedTeacher', 'The assigned teacher must be an existing teacher account.');
+    } else if (teacher.teachingLevel !== teachingLevelForGrade(this.gradeLevel)) {
+      this.invalidate('assignedTeacher', 'The assigned teacher must teach the learner’s school level.');
     }
   }
 });

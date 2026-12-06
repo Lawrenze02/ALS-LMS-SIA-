@@ -247,19 +247,45 @@ test('Demo catalog has three substantial subject-specific lessons for every subj
 });
 
 test('Demo accounts include teachers and learner examples across grades and SHS strands', () => {
-  const { demoUsers } = require('../../scripts/seed');
+  const { demoUsers, catalogCourseFor } = require('../../scripts/seed');
+  const { teachingLevelForGrade } = require('../../utils/subjects');
   const accounts = demoUsers();
   const teachers = accounts.filter((account) => account.role === 'teacher');
+  const teachersByKey = new Map(teachers.map((teacher) => [teacher.key, teacher]));
   const learners = accounts.filter((account) => account.role === 'learner');
   const sampleLearners = learners.filter((learner) => learner.key.startsWith('sampleLearner'));
 
-  assert.ok(teachers.length >= 3);
+  assert.equal(teachers.length, 9);
+  assert.equal(new Set(teachers.map((teacher) => teacher.name)).size, teachers.length);
+  assert.ok(teachers.every((teacher) => !teacher.name.startsWith('Demo Teacher')));
   assert.equal(sampleLearners.length, 120);
   assert.ok(learners.length >= 100);
   assert.equal(new Set(learners.map((learner) => learner.email)).size, learners.length);
   assert.equal(new Set(sampleLearners.map((learner) => learner.name)).size, sampleLearners.length);
   assert.ok(sampleLearners.every((learner) => !learner.name.startsWith('Sample Learner ')));
   assert.ok(sampleLearners.every((learner) => learner.teacher));
+  assert.ok(learners.every((learner) =>
+    teachersByKey.get(learner.teacher).teachingLevel === teachingLevelForGrade(learner.gradeLevel)
+  ));
+  for (const [gradeLevel, subjects] of Object.entries(SUBJECTS_BY_GRADE)) {
+    const levelOwners = new Set(subjects.map((subject) => {
+      const grade = Number(gradeLevel);
+      const strand = grade < 11
+        ? ''
+        : getSubjectsForGradeAndStrand(grade, 'ALL').includes(subject)
+          ? 'ALL'
+          : SHS_STRAND_VALUES.find((candidate) => isSubjectForGradeAndStrand(grade, subject, candidate));
+      return catalogCourseFor(grade, subject, strand).teacher;
+    }));
+    assert.ok(levelOwners.size > 1, `Grade ${gradeLevel} subjects should be spread across teachers`);
+    for (const key of levelOwners) {
+      assert.equal(
+        teachersByKey.get(key).teachingLevel,
+        teachingLevelForGrade(gradeLevel),
+        `Grade ${gradeLevel} course owner ${key} should match the teaching level`
+      );
+    }
+  }
   assert.deepEqual(
     [...new Set(learners.map((learner) => learner.gradeLevel))].sort((a, b) => a - b),
     [7, 8, 9, 10, 11, 12]

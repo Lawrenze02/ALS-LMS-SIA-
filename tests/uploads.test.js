@@ -300,7 +300,7 @@ test('GRADING: teachers see assigned learners only; grades reach the learner', a
   assert.equal((await admin.get(oliveFile)).status, 200);
   assert.match((await admin.get(`/assignments/${w.assignment._id}`)).text, /Olive Other/);
   const tom = await login('tom@up.local');
-  assert.equal((await tom.get(`/submissions/${w.oliveSub._id}`)).status, 403); // not the course owner
+  assert.equal((await tom.get(`/submissions/${w.oliveSub._id}`)).status, 200); // assigned adviser may review across subjects
 
   // Learners: own files only, and no review page.
   const leo = await login('leo@up.local');

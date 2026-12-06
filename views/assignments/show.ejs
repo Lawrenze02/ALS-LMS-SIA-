@@ -2,16 +2,22 @@
 <%- include('../partials/page-header', {
   heading: assignment.title,
   subtitle: course.title,
-  backHref: '/courses/' + course._id + '#assignments',
-  backLabel: 'Back to course',
+  backHref: manage
+    ? '/courses/' + course._id + '#assignments'
+    : currentUser.role === 'learner'
+      ? '/courses/' + course._id
+      : learnerContext
+        ? '/progress/learners/' + learnerContext._id
+        : '/progress/learners',
+  backLabel: manage || currentUser.role === 'learner' ? 'Back to course' : learnerContext ? 'Back to learner' : 'My learners',
   actions: manage ? [{ href: '/assignments/' + assignment._id + '/edit', label: 'Edit', variant: 'btn-secondary' }] : []
 }) %>
 
 <section class="card">
   <p class="meta">
-    <% if (manage) { %><%- include('../partials/status-badge', { status: assignment.status }) %> &middot; <% } %>
+    <% if (reviewSubmissions) { %><%- include('../partials/status-badge', { status: assignment.status }) %> &middot; <% } %>
     <strong>Due:</strong> <%= assignment.dueDate ? formatDateTime(assignment.dueDate) : 'No due date' %>
-    <% if (!manage && overdue && !(submission && submission.gradedAt)) { %><span class="badge badge-draft">overdue</span><% } %>
+    <% if (!reviewSubmissions && overdue && !(submission && submission.gradedAt)) { %><span class="badge badge-draft">overdue</span><% } %>
     &middot; <strong>Points:</strong> <%= assignment.maxPoints %>
   </p>
   <h2>Instructions</h2>
@@ -22,7 +28,7 @@
   <% } %>
 </section>
 
-<% if (!manage) { %>
+<% if (!reviewSubmissions) { %>
   <section class="card" id="your-work">
     <h2>Your work</h2>
 
@@ -85,7 +91,7 @@
         </table>
       </div>
     <% } %>
-    <% if (hiddenCount > 0) { %>
+    <% if (manage && hiddenCount > 0) { %>
       <p class="muted"><%= plural(hiddenCount, 'other learner') %> enrolled but not assigned to you, so their work is not shown.</p>
     <% } %>
   </section>

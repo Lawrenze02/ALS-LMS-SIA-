@@ -43,7 +43,8 @@
 
 <% courses.forEach(function (course) {
      var p = progress.get(String(course._id)) || { total: 0, done: 0, percent: 0 };
-     var courseLessons = lessonsByCourse.get(String(course._id)) || []; %>
+     var courseLessons = lessonsByCourse.get(String(course._id)) || [];
+     var courseAssignments = assignmentsByCourse.get(String(course._id)) || []; %>
   <section class="card">
     <div class="section-head">
       <h2><%= course.title %></h2>
@@ -57,6 +58,16 @@
             <span class="check-mark <%= completed.has(String(lesson._id)) ? 'is-done' : '' %>" aria-hidden="true"><%= completed.has(String(lesson._id)) ? '✓' : '' %></span>
             <span><%= lesson.title %></span>
             <% if (completed.has(String(lesson._id))) { %><span class="muted">completed <%= formatDate(completed.get(String(lesson._id))) %></span><% } %>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+    <% if (courseAssignments.length) { %>
+      <h3>Assignments</h3>
+      <ul class="item-list">
+        <% courseAssignments.forEach(function (assignment) { %>
+          <li class="item">
+            <p class="item-title"><a href="/assignments/<%= assignment._id %>?learner=<%= learner._id %>"><%= assignment.title %></a></p>
           </li>
         <% }); %>
       </ul>

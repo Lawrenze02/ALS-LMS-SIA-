@@ -1,6 +1,22 @@
 'use strict';
 
 const GRADE_LEVELS = Object.freeze([7, 8, 9, 10, 11, 12]);
+const TEACHING_LEVELS = Object.freeze({
+  'junior-high': 'Junior High (Grades 7–10)',
+  'senior-high': 'Senior High (Grades 11–12)',
+});
+
+function teachingLevelForGrade(gradeLevel) {
+  const grade = Number(gradeLevel);
+  if (grade >= 7 && grade <= 10) return 'junior-high';
+  if (grade === 11 || grade === 12) return 'senior-high';
+  return '';
+}
+
+function teacherCanTeachGrade(teacher, gradeLevel) {
+  return teacher && teacher.role === 'teacher' &&
+    teacher.teachingLevel === teachingLevelForGrade(gradeLevel);
+}
 
 const JUNIOR_HIGH_SUBJECTS = Object.freeze([
   'Mathematics',
@@ -284,6 +300,9 @@ module.exports = {
   LEARNING_STRANDS,
   strandLabel,
   GRADE_LEVELS,
+  TEACHING_LEVELS,
+  teachingLevelForGrade,
+  teacherCanTeachGrade,
   SUBJECTS_BY_GRADE,
   getSubjectsForGrade,
   isSubjectForGrade,

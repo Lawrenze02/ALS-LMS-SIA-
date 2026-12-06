@@ -4,6 +4,7 @@ const Course = require('../models/Course');
 const Assignment = require('../models/Assignment');
 const Enrollment = require('../models/Enrollment');
 const Submission = require('../models/Submission');
+const User = require('../models/User');
 const asyncHandler = require('../utils/asyncHandler');
 const { notFound } = require('../utils/httpError');
 const { errorsFrom, simpleErrors, fromMongooseError, withUploadError, str } = require('../utils/validation');
@@ -14,6 +15,7 @@ const { ensureEnrolled } = require('../services/enrollmentService');
 const { loadManagedCourse } = require('../services/courseLoader');
 const { deleteAssignmentCascade } = require('../services/cascade');
 const { toFileRecords, removeFiles, sendFile } = require('../services/fileStorage');
+const { sameId } = require('../utils/objectId');
 
 function valuesFrom(body) {
   return {
@@ -165,9 +167,13 @@ exports.show = asyncHandler(async (req, res) => {
   const course = await Course.findById(assignment.course).populate('owner', 'name');
   if (!course) throw notFound('That assignment could not be found.');
 
-  const access = courseAccess(req.user, course);
-  if (access === 'view') {
+  const isLearner = req.user.role === 'learner';
+  const isCourseManager = req.user.role === 'admin' ||
+    (req.user.role === 'teacher' && sameId(course.owner, req.user._id));
+  if (isLearner) {
+    const access = courseAccess(req.user, course);
     if (assignment.status !== 'published') throw notFound('That assignment could not be found.');
+    if (access !== 'view') throw notFound('That assignment could not be found.');
     if (!(await ensureEnrolled(req, res, course))) return undefined;
     const submission = await Submission.findOne({ assignment: assignment._id, learner: req.user._id }).lean();
     return res.render('assignments/show', {
@@ -175,10 +181,16 @@ exports.show = asyncHandler(async (req, res) => {
       assignment,
       course,
       manage: false,
+      reviewSubmissions: false,
+      learnerContext: null,
       submission,
       rows: [],
       hiddenCount: 0,
     });
+  }
+
+  if (!isCourseManager && assignment.status !== 'published') {
+    throw notFound('That assignment could not be found.');
   }
 
   // Staff: administrators see every enrolled learner, teachers only their assigned learners.
@@ -194,6 +206,8 @@ exports.show = asyncHandler(async (req, res) => {
     req.user.role === 'admin'
       ? withLearner
       : withLearner.filter((row) => String(row.learner.assignedTeacher) === String(req.user._id));
+  if (!isCourseManager && visible.length === 0) throw notFound('That assignment could not be found.');
+  const learnerContext = visible.find((row) => String(row.learner._id) === String(req.query.learner));
   const submissions = await Submission.find({
     assignment: assignment._id,
     learner: { $in: visible.map((row) => row.learner._id) },
@@ -207,10 +221,12 @@ exports.show = asyncHandler(async (req, res) => {
     title: assignment.title,
     assignment,
     course,
-    manage: true,
+    manage: isCourseManager,
+    reviewSubmissions: true,
+    learnerContext: learnerContext ? learnerContext.learner : null,
     submission: null,
     rows,
-    hiddenCount: withLearner.length - visible.length,
+    hiddenCount: isCourseManager ? withLearner.length - visible.length : 0,
   });
 });
 
@@ -219,10 +235,32 @@ exports.download = asyncHandler(async (req, res, next) => {
   if (!assignment) throw notFound('That file could not be found.');
   const course = await Course.findById(assignment.course);
   if (!course) throw notFound('That file could not be found.');
-  const access = courseAccess(req.user, course);
-  if (access === 'view') {
+  if (req.user.role === 'learner') {
+    const access = courseAccess(req.user, course);
+    if (access !== 'view') throw notFound('That file could not be found.');
     if (assignment.status !== 'published') throw notFound('That file could not be found.');
     if (!(await ensureEnrolled(req, res, course))) return undefined;
+  } else if (
+    req.user.role === 'teacher' &&
+    !sameId(course.owner, req.user._id)
+  ) {
+    if (course.status !== 'published' || assignment.status !== 'published') {
+      throw notFound('That file could not be found.');
+    }
+    const learnerIds = await User.find({
+      role: 'learner',
+      assignedTeacher: req.user._id,
+    }).distinct('_id');
+    const enrolledLearner = learnerIds.length
+      ? await Enrollment.exists({
+        course: course._id,
+        learner: { $in: learnerIds },
+        status: { $in: ['approved', null] },
+      })
+      : null;
+    if (!enrolledLearner) throw notFound('That file could not be found.');
+  } else if (req.user.role !== 'admin') {
+    courseAccess(req.user, course);
   }
   const file = assignment.files.id(req.params.fileId);
   if (!file) throw notFound('That file could not be found.');
